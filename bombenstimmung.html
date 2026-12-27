@@ -63,6 +63,7 @@ svg{display:block}
   font:700 52px/1 var(--text);letter-spacing:.1em;padding:18px 8px;text-transform:uppercase;margin-top:14px}
 .eingabe::placeholder{color:#7d7081}
 .hinweis{font-size:16px;line-height:1.4;margin-top:10px}
+.kopieren{margin-top:12px}
 .fassung{text-align:center;font-size:14px;opacity:.85}
 .abstand{margin-top:26px}
 .schieb{margin-top:auto;padding-top:24px}
@@ -338,7 +339,7 @@ const wuerfel = Zufall(Math.random);          // nur für die Bombe selbst
    ===================================================================== */
 const BUCHSTABEN = 'ACDEFGHJLMNPRTUVWXY';     // ohne leicht verwechselbare
 const FASSUNG = 2;                            // hochzählen, sobald sich Regeln ändern: Alte und neue Seiten passen nicht zusammen
-const STAND = 1;                              // hochzählen bei Änderungen, die mit älteren Seiten zusammenpassen
+const STAND = 2;                              // hochzählen bei Änderungen, die mit älteren Seiten zusammenpassen
 const pruefzeichen = s => BUCHSTABEN[streuwert('P' + FASSUNG + s) % BUCHSTABEN.length];
 function neuerCode(n) {
   const s = n + wuerfel.aus(BUCHSTABEN) + wuerfel.aus(BUCHSTABEN) + wuerfel.aus(BUCHSTABEN);
@@ -1371,8 +1372,9 @@ function zeigeLobby() {
     for (let y = 0; y < c; y++) for (let x = 0; x < c; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
     qr = `<div class="qr"><svg viewBox="0 0 ${c} ${c}" shape-rendering="crispEdges" role="img" aria-label="QR-Code zum Beitreten"><path d="${d}" fill="#000"/></svg></div>`;
   } catch (e) { }
-  app.innerHTML = `<main class="lack">${zeile(n + ' Spieler')}<p>${qr ? 'Die anderen scannen den QR-Code oder tippen diesen Code ein:' : 'Die anderen öffnen dieselbe Datei und tippen diesen Code ein:'}</p>
+  app.innerHTML = `<main class="lack">${zeile(n + ' Spieler')}<p>${qr ? 'Die anderen scannen den QR-Code, öffnen deinen Link oder tippen diesen Code ein:' : 'Die anderen öffnen dieselbe Datei und tippen diesen Code ein:'}</p>
     <div class="codeschild"><b>${Spiel.code}</b>${qr}</div>
+    ${imNetz() ? '<button class="taste breit kopieren" data-tu="kopieren">Link kopieren</button>' : ''}
     <h2 class="abstand" style="font-size:19px">Welche Nummer hast du? Jede darf nur einmal vorkommen.</h2>
     <div class="zahlen">${Array.from({ length: n }, (_, i) => `<button class="zahl" data-tu="nummer" data-n="${i + 1}" aria-pressed="${Spiel.ich === i + 1}">${i + 1}</button>`).join('')}</div>
     <div class="schieb"><button class="taste breit" data-tu="los" ${Spiel.ich ? '' : 'disabled'}>${Spiel.ich ? 'Losspielen als Spieler ' + Spiel.ich : 'Erst Nummer wählen'}</button></div></main>`;
@@ -1436,6 +1438,15 @@ const TU = {
   beitreten: () => zeigeBeitreten(),
   anzahl: d => { Spiel.code = neuerCode(+d.n); Spiel.ich = 1; Spiel.runde = 1; zeigeLobby(); },
   nummer: d => { const y = scrollY; Spiel.ich = +d.n; zeigeLobby(); scrollTo(0, y); },
+  async kopieren() {
+    const k = app.querySelector('.kopieren'), link = spielLink(); let ok = false;
+    try { await navigator.clipboard.writeText(link); ok = true; } catch (e) {          // ältere Browser: über ein verstecktes Textfeld
+      const t = document.createElement('textarea'); t.value = link; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select();
+      try { ok = document.execCommand('copy'); } catch (x) { } t.remove();
+    }
+    if (!ok) return frag(`<h2>Link zum Spiel</h2><p>Automatisch kopieren ging nicht. Halte den Link gedrückt und kopiere ihn:</p><p style="overflow-wrap:anywhere;user-select:all"><b>${link}</b></p><div class="knoepfe"><button class="taste" data-tu="zu">Fertig</button></div>`);
+    k.textContent = 'Kopiert, jetzt in die Gruppe einfügen'; setTimeout(() => k.textContent = 'Link kopieren', 3000);
+  },
   los: zeigeRunde,
   blatt: (d, e) => { e.preventDefault(); document.getElementById('b-' + d.b).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
   grad: d => { Spiel.grad = +d.n; merke(); neuBereit(); },
