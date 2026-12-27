@@ -37,7 +37,7 @@ svg{display:block}
   padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 .lack>*{width:100%;max-width:480px;margin-inline:auto}
 .titel{font:800 clamp(60px,22.5vw,118px)/.84 var(--schablone);letter-spacing:-.01em;padding-top:12px}
-.unter{font-size:19px;line-height:1.35;padding-top:24px;max-width:19em}
+.unter{font-size:19px;line-height:1.35;padding:24px max(0px,calc(100% - 19em)) 0 0}
 .kabel{flex:1;min-height:150px;margin-top:22px;position:relative}
 .kabel svg{position:absolute;inset:0;width:100%;height:100%}
 .kabel i{position:absolute;left:50%;top:-8px;width:92px;height:28px;margin-left:-46px;border-radius:14px;background:var(--schacht)}
@@ -159,7 +159,7 @@ svg{display:block}
 .modul>header button{border:0;background:var(--schacht-hell);border-radius:6px;min-height:46px;padding:0 16px;font:700 17px/1 var(--text)}
 .innen{flex:1;min-height:0;padding:4px 12px 12px;display:flex;flex-direction:column;gap:10px;container-type:size;touch-action:none}
 .innen .taste{flex:none}
-.sage{font-size:16px;line-height:1.3;text-align:center;flex:none}
+.sage{font-size:16px;line-height:1.3;text-align:center;text-wrap:balance;flex:none}
 .innen .f{font-size:19px}
 
 .draehte{flex:1;display:grid;grid-template-rows:repeat(5,minmax(0,1fr))}
@@ -338,6 +338,7 @@ const wuerfel = Zufall(Math.random);          // nur für die Bombe selbst
    ===================================================================== */
 const BUCHSTABEN = 'ACDEFGHJLMNPRTUVWXY';     // ohne leicht verwechselbare
 const FASSUNG = 2;                            // hochzählen, sobald sich Regeln ändern: Alte und neue Seiten passen nicht zusammen
+const STAND = 1;                              // hochzählen bei Änderungen, die mit älteren Seiten zusammenpassen
 const pruefzeichen = s => BUCHSTABEN[streuwert('P' + FASSUNG + s) % BUCHSTABEN.length];
 function neuerCode(n) {
   const s = n + wuerfel.aus(BUCHSTABEN) + wuerfel.aus(BUCHSTABEN) + wuerfel.aus(BUCHSTABEN);
@@ -679,6 +680,20 @@ const Ton = {
     q.buffer = b; f.type = 'lowpass'; f.frequency.value = tief; g.gain.value = laut;
     q.connect(f).connect(g).connect(c.destination); q.start();
   },
+  /* 190 Hz: ungefähr so schnell schwingt auch ein Vibrationsmotor. */
+  brumm(muster) {
+    this.brummAus?.(); this.brummAus = null;
+    const c = this.ctx, liste = [].concat(muster); if (!c || !Spiel.ton || !liste[0]) return;
+    const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); let t = c.currentTime + .004;
+    o.type = 'square'; o.frequency.value = 190; f.type = 'lowpass'; f.frequency.value = 650; g.gain.setValueAtTime(0, c.currentTime);
+    liste.forEach((ms, i) => {
+      const d = (i % 2 ? ms : Math.max(ms, 50)) / 1000;
+      if (i % 2 === 0) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.75, t + .003); g.gain.setValueAtTime(.75, t + d - .006); g.gain.linearRampToValueAtTime(0, t + d); }
+      t += d;
+    });
+    o.connect(f).connect(g).connect(c.destination); o.start(); o.stop(t + .02);
+    this.brummAus = () => { try { g.gain.cancelScheduledValues(0); g.gain.setValueAtTime(0, c.currentTime); o.stop(); } catch (e) { } };
+  },
   tick() { this.pieps(1500, .025, .09); },
   klick() { this.pieps(2400, .012, .22); },
   fehler() { this.pieps(190, .45, .32, 'sawtooth', 90); },
@@ -686,11 +701,14 @@ const Ton = {
   knall() { this.rauschen(2.2, 700, 1.6); this.pieps(120, 1.1, .6, 'sine', 28); },
   sieg() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => this.pieps(f, .2, .2, 'triangle'), i * 130)); }
 };
-/* Firefox auf Android bietet vibrate() an und meldet Erfolg, vibriert aber nicht. Darum dort gleich Licht und Ton. */
-const istFirefox = /Firefox|FxiOS/.test(navigator.userAgent), istApple = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
-const kannVibrieren = () => typeof navigator.vibrate === 'function' && !istFirefox && navigator.maxTouchPoints > 0;
-const TICK = 35;                               // kürzeste Vibration in ms, die man auf den meisten Handys noch spürt
-const vib = m => { try { navigator.vibrate?.(m); } catch (e) { } };
+/* Firefox und Safari lassen Webseiten nicht vibrieren (alte Firefox-Versionen taten auf Android nur so).
+   Dann brummt das Spiel über den Lautsprecher. Das geht in jedem Browser und ist bei lauter Medienlautstärke auch zu spüren. */
+const altesFirefox = +(/Firefox\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 999) < 129;
+const kannVibrieren = () => typeof navigator.vibrate === 'function' && !altesFirefox && navigator.maxTouchPoints > 0;
+const brummt = () => Spiel.brummen || !kannVibrieren();
+const TICK = 35;                               // kürzester Impuls in ms, den man auf den meisten Handys noch spürt
+/* Fühlbarer Impuls. Muster wie bei navigator.vibrate: Dauer oder [an, aus, an, ...] in ms, 0 hält an. */
+const vib = m => { if (brummt()) return Ton.brumm(m); try { navigator.vibrate(m); } catch (e) { } };
 
 /* „oben“ ist ein Einheitsvektor im Gerät: Er zeigt vom Boden weg.
    Display nach oben = [0,0,1], aufrecht = [0,1,0], über Kopf = [0,0,-1]. */
@@ -868,7 +886,7 @@ const MODULE = {
     name: 'Morse', icon: icon('<path d="M6 24h.1M16 24h12M38 24h.1" stroke-width="7"/><path d="M10 10a20 20 0 0 1 28 0M10 38a20 20 0 0 0 28 0"/>'),
     neu(z, M) {
       const b = z.aus(M.morse.liste), liste = Object.values(M.morse.freq).sort((x, y) => x - y), ziel = liste.indexOf(M.morse.freq[b]);
-      return { b, liste, ziel, bei: (ziel + z.zahl(3, 8)) % 12, licht: !kannVibrieren() };
+      return { b, liste, ziel, bei: (ziel + z.zahl(3, 8)) % 12, licht: brummt() };
     },
     zeige(w, s, api) {
       w.innerHTML = `<p class="sage"></p><div class="puls">${icon('<path d="M14 24h.1M24 24h.1M34 24h.1" stroke-width="6"/>')}</div>
@@ -881,17 +899,17 @@ const MODULE = {
         halt(); let t = 300; const m = [];
         for (const c of MORSE[s.b]) {
           const d = c === '-' ? 720 : 190;
-          if (s.licht) { uhren.push(setTimeout(() => { lampe.classList.add('an'); Ton.pieps(560, d / 1000, .2, 'sine'); }, t), setTimeout(() => lampe.classList.remove('an'), t + d)); }
+          if (s.licht) uhren.push(setTimeout(() => { lampe.classList.add('an'); if (!brummt()) Ton.pieps(560, d / 1000, .2, 'sine'); }, t), setTimeout(() => lampe.classList.remove('an'), t + d));
           m.push(d, 380); t += d + 380;
         }
-        if (!s.licht) uhren.push(setTimeout(() => vib(m), 300));
+        uhren.push(setTimeout(() => vib(m), 300));
         uhren.push(setTimeout(sende, t + 1500));
       };
       const mal = () => {
         w.querySelector('.regler b').textContent = mhz(s.liste[s.bei]) + ' MHz';
-        sage.textContent = s.licht ? 'Achte auf Licht und Ton: vier Zeichen, kurz oder lang.' : 'Fühl hin: Die Bombe vibriert vier Zeichen, kurz oder lang.';
-        anders.textContent = s.licht ? 'Lieber vibrieren' : 'Ich spüre nichts, Licht einschalten';
-        anders.classList.toggle('weg', s.licht && !kannVibrieren());
+        sage.textContent = (!s.licht ? 'Fühl hin: Die Bombe vibriert' : brummt() ? Spiel.ton ? 'Achte auf Licht und Brummen:' : 'Achte auf das Licht:' : 'Achte auf Licht und Ton:') + ' vier Zeichen, kurz oder lang.';
+        anders.textContent = s.licht ? 'Licht wieder aus' : 'Ich spüre nichts, Licht einschalten';
+        anders.classList.toggle('weg', brummt());
       };
       minus.onclick = () => { s.bei = (s.bei + 11) % 12; Ton.klick(); mal(); };
       plus.onclick = () => { s.bei = (s.bei + 1) % 12; Ton.klick(); mal(); };
@@ -962,7 +980,7 @@ const MODULE = {
     },
     zeige(w, s, api) {
       const sen = mitSensor(), rad = new Zahlenrad();
-      let winkel = sen ? null : 0, bild = 0, letzterKlick = 0, sprung = 0, flach = null, skala = '';
+      let winkel = sen ? null : 0, bild = 0, naechster = 0, offen = 0, sprung = 0, flach = null, skala = '';
       for (let i = 0; i < RAD; i++) skala += `<g transform="rotate(${i * SCHRITT})"><path d="M0-129V${i % 5 ? -118 : -110}" stroke="#211a22" stroke-width="${i % 5 ? 2.5 : 5}"/>${i % 5 ? '' : `<text y="-85">${i}</text>`}</g>`;
       w.innerHTML = `<p class="sage"></p><div class="radfeld"><svg viewBox="-151 -151 302 302" role="img" aria-label="Zahlenrad von 0 bis 39">
           <g class="scheibe"><circle r="130" fill="#f6f4f1"/>${skala}</g>
@@ -996,11 +1014,12 @@ const MODULE = {
         const was = rad.dreh(winkel, t);
         /* Mit Sensor klebt das Rad am Display und der Zeiger wandert mit; am Finger dreht sich das Rad. */
         (sen ? lot : scheibe).setAttribute('transform', `rotate(${(sen ? -winkel : winkel).toFixed(1)})`);
+        /* Ein Impuls je Zahl. Bei schnellem Drehen stehen kurz mehrere an, sie kommen dann nacheinander. */
+        if (was === 'klick') offen = Math.min(3, offen + Math.abs(rad.schritt - rad.vorher));
+        if (was === 'gewendet') { offen = 0; naechster = t + 200; Ton.pieps(240, .14, .35); vib(140); }
+        if (offen && t >= naechster) { offen--; naechster = t + 60; Ton.klick(); vib(TICK); }
         if (was === 'still') return;
-        if (was === 'start') return beschrifte();
-        if (rad.drin.length > 2) { rad.leeren(); Ton.pieps(240, .2, .3); vib(TICK); meldung('Einmal zu oft gewendet. Fang von vorn an.'); }
-        else if (was === 'gewendet') { letzterKlick = t; Ton.pieps(240, .14, .35); vib(140); }
-        else if (t - letzterKlick > 55) { letzterKlick = t; Ton.klick(); vib(TICK); }      // ein Impuls je Zahl
+        if (rad.drin.length > 2) { rad.leeren(); meldung('Einmal zu oft gewendet. Fang von vorn an.'); }
         beschrifte();
       };
       if (!sen) {
@@ -1312,7 +1331,7 @@ function bildschirmFrei() { try { if (document.fullscreenElement) document.exitF
    8. ABLAUF: Start, Beitreten, Runden
    ===================================================================== */
 const app = document.getElementById('app'), dialog = document.getElementById('dialog');
-const Spiel = { code: null, ich: 0, runde: 1, grad: 1, ton: true, sensorAus: false };
+const Spiel = { code: null, ich: 0, runde: 1, grad: 1, ton: true, brummen: false, sensorAus: false };
 const ABLAGE = 'bombenstimmung';
 const merke = () => { try { localStorage.setItem(ABLAGE, JSON.stringify({ ...Spiel, wann: Date.now() })); } catch (e) { } };
 const zeile = titel => `<div class="kopfzeile"><h1 class="gross">${titel}</h1><button class="still" data-tu="start">Zurück</button></div>`;
@@ -1325,7 +1344,7 @@ function zeigeStart() {
     <div class="kabel" aria-hidden="true"><i></i><svg viewBox="0 0 360 260" preserveAspectRatio="none" fill="none" stroke-linecap="butt">
       ${[['M166 6C166 110 20 70 40 160S86 215 86 262', '#f2c230'], ['M194 6C194 90 350 80 318 160S274 205 274 262', '#4f86ee']].map(([d, f]) => `<path d="${d}" stroke="#211a22" stroke-width="22" vector-effect="non-scaling-stroke"/><path d="${d}" stroke="${f}" stroke-width="15" vector-effect="non-scaling-stroke"/>`).join('')}</svg></div>
     <div class="zwei"><button class="taste stecker" data-tu="neu">Neues Spiel</button><button class="taste stecker" data-tu="beitreten">Beitreten</button></div>
-    <p class="mitte" style="padding-top:12px"><button class="still" data-tu="hilfe">So geht’s</button></p><p class="fassung">Fassung ${FASSUNG}</p></main>`;
+    <p class="mitte" style="padding-top:12px"><button class="still" data-tu="hilfe">So geht’s</button></p><p class="fassung">Fassung ${FASSUNG}.${STAND}</p></main>`;
 }
 function zeigeNeu() {
   app.innerHTML = `<main class="lack">${zeile('Neues Spiel')}<p>Wie viele Leute spielen mit, dich eingeschlossen?</p>
@@ -1375,10 +1394,12 @@ function zeigeHeft(M) {
     <div class="fuss"><button class="taste" data-tu="weiter">Nächste Runde</button></div>`;
 }
 let vibGetestet = false;
-const vibText = () => istApple ? 'iPhones lassen Webseiten nicht vibrieren. Dafür gibt es Ton und Licht.'
-  : istFirefox ? 'Firefox vibriert nicht. Öffne den Link in Chrome, sonst gibt es nur Ton und Licht.'
-  : !kannVibrieren() ? 'Dieser Browser kann nicht vibrieren. Dafür gibt es Ton und Licht.'
-  : vibGetestet ? 'Nichts gespürt? Dann Stummmodus, „Nicht stören“ und Energiesparmodus ausschalten.' : 'Teste kurz, ob du etwas spürst.';
+const vibZeile = () => {                       // Text und Knopf zum gerade gewählten Impuls
+  const laut = Spiel.ton ? 'Medienlautstärke hochdrehen!' : 'Schalte dazu den Ton ein.';
+  if (!kannVibrieren()) return ['Geht in diesem Browser nicht. Dafür brummt das Spiel über den Lautsprecher. ' + laut, 'Testen'];
+  if (Spiel.brummen) return ['Das Spiel brummt über den Lautsprecher. ' + laut, 'Vibrieren'];
+  return vibGetestet ? ['Nichts gespürt? Dann kann das Spiel über den Lautsprecher brummen.', 'Brummen'] : ['Teste kurz, ob du etwas spürst.', 'Testen'];
+};
 function zeigeBereit(M) {
   document.body.className = '';
   const st = Spiel.sensorAus ? ['Ausgeschaltet. Die Bombe kommt ohne Kippen und Schütteln.', 'Einschalten']
@@ -1389,7 +1410,7 @@ function zeigeBereit(M) {
     <div class="grade" role="group" aria-label="Schwierigkeit">${Object.entries(GRADE).map(([g, G]) => `<button class="grad" data-tu="grad" data-n="${g}" aria-pressed="${Spiel.grad == g}"><b>${G.name}</b>${G.text}</button>`).join('')}</div>
     <div class="pruef"><div><span><b>Bewegung</b><small>${st[0]}</small></span><button data-tu="sensor">${st[1]}</button></div>
       <div><span><b>Ton</b><small>${Spiel.ton ? 'An. Lautstärke hochdrehen.' : 'Der Ton ist aus.'}</small></span><button data-tu="ton">${Spiel.ton ? 'Aus' : 'An'}</button></div>
-      <div><span><b>Vibration</b><small>${vibText()}</small></span>${kannVibrieren() ? `<button data-tu="vibration">${vibGetestet ? 'Nochmal' : 'Testen'}</button>` : ''}</div></div>
+      <div><span><b>Vibration</b><small>${vibZeile()[0]}</small></span><button data-tu="vibration">${vibZeile()[1]}</button></div></div>
     <p class="hinweis">Beim Schütteln und über Kopf das Handy gut festhalten. Auf dem iPhone vorher die Hochformat-Sperre einschalten.</p>
     <div class="schieb"><button class="taste breit" data-tu="scharf">Bombe scharf machen</button>
     <p class="mitte"><button class="still" data-tu="weiter">Nächste Runde</button></p></div></main></div>`;
@@ -1419,7 +1440,11 @@ const TU = {
   blatt: (d, e) => { e.preventDefault(); document.getElementById('b-' + d.b).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
   grad: d => { Spiel.grad = +d.n; merke(); neuBereit(); },
   ton() { Spiel.ton = !Spiel.ton; merke(); Ton.start(); Ton.gut(); neuBereit(); },
-  vibration() { vibGetestet = true; vib([300, 150, 300, 150, 600]); neuBereit(); },
+  vibration() {                                 // erst testen, danach zwischen Vibration und Brummen wechseln
+    if (kannVibrieren()) { if (vibGetestet || Spiel.brummen) Spiel.brummen = !Spiel.brummen; vibGetestet = true; }
+    if (brummt()) Spiel.ton = true;
+    merke(); Ton.start(); vib([300, 150, 300, 150, 600]); neuBereit();
+  },
   async sensor() {
     if (Sensor.status === 'bereit') Spiel.sensorAus = !Spiel.sensorAus;
     else { Spiel.sensorAus = false; await Sensor.start(); }
@@ -1457,7 +1482,7 @@ function einstieg() {
   const ausLink = lesCode(location.hash); let alt = null;
   try { alt = JSON.parse(localStorage.getItem(ABLAGE)); } catch (e) { }
   const frisch = alt && lesCode(alt.code || '') && alt.ich && Date.now() - alt.wann < 12 * 36e5;
-  if (alt) { Spiel.grad = GRADE[alt.grad] ? alt.grad : 1; Spiel.ton = alt.ton !== false; Spiel.sensorAus = !!alt.sensorAus; }
+  if (alt) { Spiel.grad = GRADE[alt.grad] ? alt.grad : 1; Spiel.ton = alt.ton !== false; Spiel.sensorAus = !!alt.sensorAus; Spiel.brummen = !!alt.brummen; }
   if (frisch && (!ausLink || ausLink === alt.code)) { Object.assign(Spiel, { code: alt.code, ich: alt.ich, runde: alt.runde || 1 }); return zeigeRunde(); }
   if (ausLink) { Spiel.code = ausLink; return zeigeLobby(); }
   zeigeStart();
