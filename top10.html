@@ -344,7 +344,7 @@ function unpack(hash){
   }catch(e){ return null; }
 }
 const base=()=>/^https?:/.test(location.protocol)?location.origin+location.pathname:location.href.split("#")[0];
-const link=(g,r)=>base()+"#"+g.code+(r>1?"."+r:"");
+const link=(g,r)=>base()+"#"+g.code+"."+(r>1?r:0); /* .0 = Spielstart; so endet der Link nie auf - oder _ */
 const isLocal=()=>{ let framed=false; try{ framed=window.top!==window.self; }catch(e){ framed=true; }
   return framed||!/^https?:/.test(location.protocol)||/^(localhost|127\.|\[::1\])/.test(location.hostname); };
 
@@ -423,7 +423,7 @@ function qrSvg(text){
   return `<svg viewBox="0 0 ${n+8} ${n+8}" shape-rendering="crispEdges" role="img" aria-label="QR-Code zum Mitspielen"><path fill="#fff" d="M0 0h${n+8}v${n+8}H0z"/><path fill="#000" d="${d}"/></svg>`;
 }
 const localNote=()=>isLocal()?`<p class="note"><strong>Das ist noch eine lokale Vorschau.</strong> Andere Handys können den QR-Code erst öffnen, wenn die Datei im Netz liegt, zum Beispiel auf GitHub Pages. Den Ablauf kannst du hier schon ausprobieren.</p>`:"";
-const shareBtn=()=>`<button class="btn second" data-do="share">Link teilen</button>`;
+const shareBtn=()=>`<button class="btn second" data-do="copy">Link kopieren</button>${navigator.share?`<button class="btn second" data-do="share">Link teilen</button>`:""}`;
 
 function vLobby(){
   return `<div class="page">
@@ -548,7 +548,7 @@ function enter(){ if(S.me==null) return go("join"); save(); go(S.phase==="end"?"
 function openGame(p){
   G=p.g; const old=store.get("s:"+G.code);
   S=old&&old.me!=null&&old.me<G.names.length?Object.assign({log:{}},old):{me:null,round:p.round||1,phase:"look",swap:0,log:{}};
-  if(p.round&&p.round!==S.round){ S.round=p.round; S.phase="look"; S.swap=0; }
+  if(p.round&&p.round>S.round){ S.round=p.round; S.phase="look"; S.swap=0; }
   enter();
 }
 function create(){
@@ -575,9 +575,12 @@ const DO={
   menu, rules, qr:showQr, close(){ dlg.close(); },
   who(){ dlg.close(); S.me=null; go("join"); },
   "new"(){ if(dlg.open) dlg.close(); setup.seed=newSeed(); try{ history.replaceState(null,"",location.href.split("#")[0]); }catch(e){} go("setup"); },
-  async share(b){ const url=link(G,S.round);
-    try{ if(navigator.share){ await navigator.share({title:"Zehnerlei",url}); return; } await navigator.clipboard.writeText(url); b.textContent="Link kopiert"; }
-    catch(e){ if(e&&e.name==="AbortError") return; prompt("Link zum Kopieren:",url); } }
+  async share(){ try{ await navigator.share({title:"Zehnerlei",url:link(G,S.round)}); }catch(e){} },
+  async copy(b){ const url=link(G,S.round); let ok=false;
+    try{ await navigator.clipboard.writeText(url); ok=true; }
+    catch(e){ const f=document.createElement("textarea"); f.value=url; f.readOnly=true; f.style.cssText="position:fixed;top:0;opacity:0"; (dlg.open?dlg:document.body).append(f); f.select(); try{ ok=document.execCommand("copy"); }catch(x){} f.remove(); }
+    if(!ok){ prompt("Link zum Kopieren:",url); return; }
+    b.textContent="Link kopiert"; setTimeout(()=>{ b.textContent="Link kopieren"; },2000); }
 };
 document.addEventListener("click",e=>{
   const s=e.target.closest("[data-step]");
