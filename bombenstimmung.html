@@ -63,6 +63,7 @@ svg{display:block}
   font:700 52px/1 var(--text);letter-spacing:.1em;padding:18px 8px;text-transform:uppercase;margin-top:14px}
 .eingabe::placeholder{color:#7d7081}
 .hinweis{font-size:16px;line-height:1.4;margin-top:10px}
+.fassung{text-align:center;font-size:14px;opacity:.85}
 .abstand{margin-top:26px}
 .schieb{margin-top:auto;padding-top:24px}
 
@@ -201,8 +202,18 @@ svg{display:block}
 .brett svg{width:min(100cqw,calc(100cqh - 88px));height:auto;max-height:100%}
 .pfeile{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:none}
 .pfeile button,.neben button{border:0;border-radius:6px;background:var(--schacht-hell);min-height:52px;font:700 22px/1 var(--text)}
+.radfeld{flex:1;min-height:0;position:relative}
+.radfeld svg{position:absolute;inset:0;width:100%;height:100%}
+.radfeld text{font:600 27px var(--schmal);text-anchor:middle;fill:var(--schacht);font-variant-numeric:tabular-nums}
+.radfeld .jetzt{font:700 66px var(--text);fill:var(--emaille)}
+.fach rect{fill:var(--schacht-hell)}
+.fach text{font-size:19px;fill:var(--emaille)}
+.fach.dran rect{stroke:var(--gelb);stroke-width:2.5}
+.fach.voll rect{fill:var(--led)}
+.fach.voll text{fill:var(--schacht)}
 .neben{display:flex;gap:8px;flex:none}
 .neben button{flex:1;font-size:17px}
+.neben .griff{flex:1.8;font-size:19px;background:var(--emaille);color:var(--schacht)}
 .wanne{flex:1;min-height:0;display:grid;place-items:center}
 .wanne svg{max-height:100%;max-width:100%;height:100%}
 
@@ -326,7 +337,8 @@ const wuerfel = Zufall(Math.random);          // nur für die Bombe selbst
    2. SPIELCODE, z. B. 5KTRM: Spielerzahl, drei Zufallsbuchstaben, Prüfzeichen
    ===================================================================== */
 const BUCHSTABEN = 'ACDEFGHJLMNPRTUVWXY';     // ohne leicht verwechselbare
-const pruefzeichen = s => BUCHSTABEN[streuwert('P' + s) % BUCHSTABEN.length];
+const FASSUNG = 2;                            // hochzählen, sobald sich Regeln ändern: Alte und neue Seiten passen nicht zusammen
+const pruefzeichen = s => BUCHSTABEN[streuwert('P' + FASSUNG + s) % BUCHSTABEN.length];
 function neuerCode(n) {
   const s = n + wuerfel.aus(BUCHSTABEN) + wuerfel.aus(BUCHSTABEN) + wuerfel.aus(BUCHSTABEN);
   return s + pruefzeichen(s);
@@ -350,7 +362,6 @@ const MARKEN = ['VULKAN', 'BASTION', 'GRANIT', 'KOLOSS', 'TITAN', 'HERKULES', 'F
 const STEMPEL = ['MW-69', 'WM-69', 'MW-96', 'WM-96', 'NW-69', 'WN-96', 'NM-66', 'MN-99', 'WN-69', 'NW-96'];
 const SCHRAUBEN = ['Kreuz', 'Schlitz', 'Stern', 'Sechskant'];
 const ORDNUNG = ['ersten', 'zweiten', 'dritten', 'vierten', 'fünften'];
-const FOLGEN = [[0, 1, 2], [2, 1, 0], [1, 2, 0], [2, 0, 1], [0, 2, 1], [1, 0, 2]];
 const VERSCHLUESSELUNG = {
   rueck: { text: 'Code rückwärts eintippen.', tu: s => [...s].reverse().join('') },
   plus: { text: 'Jede Ziffer um 1 erhöhen. Aus 9 wird 0.', tu: s => [...s].map(x => (+x + 1) % 10).join('') },
@@ -430,6 +441,52 @@ function abstaende(l, x, y) {
   return d;
 }
 
+/* --- Tresor: ein Zahlenrad von 0 bis 39, im Uhrzeigersinn beschriftet ---
+   Das Rad ist das Handy selbst. Der Zeiger bleibt in der Welt immer oben, also
+   bringt eine halbe Drehung des Handys die unterste Zahl unter den Zeiger. */
+const RAD = 40, SCHRITT = 360 / RAD, WENDE = 4;
+function tresorZahlen(z) {                    // Nachbarn liegen mindestens 8 Zahlen (72 Grad) auseinander, egal in welcher Richtung
+  const weit = (a, b) => { const d = Math.abs(a - b); return Math.min(d, RAD - d) >= 8; };
+  for (;;) {
+    const a = z.zahl(8, 32), b = z.zahl(0, 39), c = z.zahl(8, 32);
+    if (a !== c && weit(a, b) && weit(b, c)) return [a, b, c];
+  }
+}
+/* Verfolgt die Drehung und merkt sich bei jedem Richtungswechsel die Zahl, an der angehalten wurde. */
+class Zahlenrad {
+  constructor() { this.schritt = null; this.leeren(); }
+  leeren() { this.drin = []; this.richt = 0; this.anfang = this.extrem = this.schritt; this.rast = {}; }
+  static zahlBei(n) { return ((-n % RAD) + RAD) % RAD; }          // rechts herum laufen die Zahlen rückwärts, wie am echten Tresor
+  get zahl() { return Zahlenrad.zahlBei(this.schritt); }
+
+  /* winkel: aufsummiert in Grad, rechts herum positiv; t in ms. Antwort: 'start', 'still', 'klick' oder 'gewendet' */
+  dreh(winkel, t) {
+    if (this.schritt === null) { this.schritt = this.vorher = Math.round(winkel / SCHRITT); this.zeit = this.wechsel = t; this.leeren(); return 'start'; }
+    this.rast[this.schritt] = (this.rast[this.schritt] || 0) + Math.min(100, t - this.zeit); this.zeit = t;
+    if (Math.abs(winkel - this.schritt * SCHRITT) < SCHRITT * .65) return 'still';      // etwas klebrig, damit nichts flackert
+    const ziel = Math.round(winkel / SCHRITT); let was = 'klick';
+    this.vorher = this.schritt; this.wechsel = t;
+    while (this.schritt !== ziel) { this.schritt += Math.sign(ziel - this.schritt); if (this.gewendet()) was = 'gewendet'; }
+    return was;
+  }
+  gewendet() {
+    const s = this.schritt;
+    if (!this.richt) {
+      if (Math.abs(s - this.anfang) >= 2) { this.richt = Math.sign(s - this.anfang); this.extrem = s; this.rast = {}; }
+      return false;
+    }
+    const vor = (s - this.extrem) * this.richt;
+    if (vor > 0) { this.extrem = s; this.rast = {}; return false; }
+    if (-vor < WENDE) return false;                                // bis 3 Zahlen zurück gilt als Korrektur
+    /* Normal zählt der Umkehrpunkt. Wer kurz überdreht, zurückkorrigiert und dort wartet, meint die Zahl, an der er gewartet hat. */
+    const amEnde = this.rast[this.extrem] || 0; let halt = this.extrem, lang = Math.max(450, 2 * amEnde);
+    if (amEnde < 900) for (const [k, ms] of Object.entries(this.rast)) if (ms > lang && Math.abs(k - this.extrem) < WENDE) { lang = ms; halt = +k; }
+    this.drin.push({ zahl: Zahlenrad.zahlBei(halt), richt: this.richt });
+    this.richt = -this.richt; this.extrem = s; this.rast = {};
+    return true;
+  }
+}
+
 /* --- Alle Regeln einer Runde --- */
 const gemerkt = {};
 function anleitung(code, runde) {
@@ -471,9 +528,9 @@ function anleitung(code, runde) {
 
   M.labyrinth = baueLabyrinth(z);
 
-  M.tresor = { marken: {}, folge: {} };
-  z.nimm(MARKEN, 6).forEach(m => M.tresor.marken[m] = z.nimm([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 3));
-  const fo = z.nimm(FOLGEN, 4); KENNFARBEN.forEach((f, i) => M.tresor.folge[f] = fo[i]);
+  M.tresor = { marken: {}, regel: {} };
+  z.nimm(MARKEN, 6).forEach(m => M.tresor.marken[m] = tresorZahlen(z));
+  z.misch([[1, false], [1, true], [-1, false], [-1, true]]).forEach(([start, rueck], i) => M.tresor.regel[KENNFARBEN[i]] = { start, rueck });
 
   M.schuetteln = {}; KENNFARBEN.forEach(f => { const w = z.nimm([2, 3, 4, 5, 6, 7, 8, 9], 3); M.schuetteln[f] = { 1: w[0], 2: w[1], 3: w[2] }; });
 
@@ -563,10 +620,11 @@ const SEITEN = {
     ${paare(M.morse.liste2.map(b => [b, mhz(M.morse.freq[b])]))}` },
   laby1: { titel: 'Labyrinth, linke Hälfte', html: M => `<p>Spalten A bis C. Die Kugel rollt Feld für Feld, der Entschärfer sieht die Wände nicht. Lasst euch Kugel und Ziel nennen.</p>${halbeKarte(M.labyrinth, 0)}` },
   laby2: { titel: 'Labyrinth, rechte Hälfte', html: M => `<p>Spalten D bis F. Die Kugel rollt Feld für Feld, der Entschärfer sieht die Wände nicht. Lasst euch Kugel und Ziel nennen.</p>${halbeKarte(M.labyrinth, 3)}` },
-  tresor: { titel: 'Tresor', html: M => `<p>Welcher Name steht auf dem Tresor? Dreht nacheinander auf die drei Zahlen und rastet jede ein.</p>
+  tresor: { titel: 'Tresor', html: M => `<p>Welcher Name steht auf dem Tresor? Das sind seine drei Zahlen:</p>
     <table><tr><th class="links">Name</th><th>1.</th><th>2.</th><th>3.</th></tr>${Object.entries(M.tresor.marken).map(([m, l]) => `<tr><th class="links">${m}</th>${l.map(n => `<td>${n}</td>`).join('')}</tr>`).join('')}</table>
-    <p>Die Reihenfolge richtet sich nach der <b>Kennfarbe</b>:</p>
-    ${paare(KENNFARBEN.map(f => [farbe(f), M.tresor.folge[f].map(i => i + 1 + '.').join(' ')]))}` },
+    <p>Reihenfolge und Drehrichtung hängen von der <b>Kennfarbe</b> ab:</p>
+    <table>${KENNFARBEN.map(f => { const { start, rueck } = M.tresor.regel[f]; return `<tr><th>${farbe(f)}</th><td>${rueck ? '3. 2. 1.' : '1. 2. 3.'}</td><td class="links">${start > 0 ? 'rechts, links, rechts' : 'links, rechts, links'}</td></tr>`; }).join('')}</table>
+    <p>Bis zur ersten Zahl drehen und kurz anhalten. Dann andersherum bis zur zweiten, wieder andersherum bis zur dritten und den <b>Griff ziehen</b>. Beim Wenden rastet die Zahl ein: R25 heißt rechts herum auf die 25.</p>` },
   schuetteln: { titel: 'Schütteln', html: M => `<p>Welche Farbe hat die Ampulle? So oft muss geschüttelt werden, je nach <b>Sicherheitsstufe</b>. Einmal zu viel zählt als Fehler.</p>
     <table><tr><th class="links">Ampulle</th>${[1, 2, 3].map(s => `<th>Stufe ${s}</th>`).join('')}</tr>${KENNFARBEN.map(f => `<tr><th class="links">${farbe(f)}</th>${[1, 2, 3].map(s => `<td>${M.schuetteln[f][s]}</td>`).join('')}</tr>`).join('')}</table>` },
   platte: { titel: 'Bodenplatte', html: M => `<p>Die Platte sitzt unter der Bombe, man sieht sie nur <b>über Kopf</b>. Fragt nach dem Stempel, der Pfeil daneben zeigt nach oben. In dieser Reihenfolge müssen die Schrauben raus:</p>
@@ -628,7 +686,10 @@ const Ton = {
   knall() { this.rauschen(2.2, 700, 1.6); this.pieps(120, 1.1, .6, 'sine', 28); },
   sieg() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => this.pieps(f, .2, .2, 'triangle'), i * 130)); }
 };
-const kannVibrieren = () => 'vibrate' in navigator && matchMedia('(pointer:coarse)').matches;
+/* Firefox auf Android bietet vibrate() an und meldet Erfolg, vibriert aber nicht. Darum dort gleich Licht und Ton. */
+const istFirefox = /Firefox|FxiOS/.test(navigator.userAgent), istApple = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+const kannVibrieren = () => typeof navigator.vibrate === 'function' && !istFirefox && navigator.maxTouchPoints > 0;
+const TICK = 35;                               // kürzeste Vibration in ms, die man auf den meisten Handys noch spürt
 const vib = m => { try { navigator.vibrate?.(m); } catch (e) { } };
 
 /* „oben“ ist ein Einheitsvektor im Gerät: Er zeigt vom Boden weg.
@@ -708,7 +769,7 @@ const MODULE = {
         mal();
         k.onclick = () => {
           if (s.ab.includes(i)) return;
-          s.ab.push(i); mal(); Ton.klick(); vib(25);
+          s.ab.push(i); mal(); Ton.klick(); vib(TICK);
           i === s.loesung ? api.geloest() : api.fehler(`Draht ${i + 1} war falsch.`);
         };
         d.append(k);
@@ -756,11 +817,11 @@ const MODULE = {
       k.onpointerdown = e => {
         e.preventDefault(); if (uhr) return;
         try { k.setPointerCapture(e.pointerId); } catch (x) { }
-        von = seit = performance.now(); wert = 0; ring = wuerfel.aus(KENNFARBEN); mal(); Ton.klick(); vib(20);
+        von = seit = performance.now(); wert = 0; ring = wuerfel.aus(KENNFARBEN); mal(); Ton.klick(); vib(TICK);
         k.classList.add('an'); k.style.borderColor = FARBWERT[ring]; ringEl.innerHTML = 'Ring: ' + farbe(ring);
         uhr = setInterval(() => {
           const n = Math.floor((performance.now() - von) / 1100) % 10;
-          if (n !== wert) { wert = n; seit = performance.now(); mal(); Ton.pieps(420 + n * 45, .04, .14); vib(12); }
+          if (n !== wert) { wert = n; seit = performance.now(); mal(); Ton.pieps(420 + n * 45, .04, .14); vib(TICK); }
         }, 40);
       };
       const los = e => {
@@ -872,7 +933,7 @@ const MODULE = {
       const rolle = ([dx, dy]) => {
         if (s.x === s.ziel[0] && s.y === s.ziel[1]) return;
         if (wandDa(s.l, s.x, s.y, dx, dy)) { stoss = [dx, dy]; mal(); setTimeout(() => { stoss = null; if (w.isConnected) mal(); }, 900); return api.fehler('Gegen eine Wand gerollt.'); }
-        s.x += dx; s.y += dy; Ton.klick(); vib(20); mal();
+        s.x += dx; s.y += dy; Ton.klick(); vib(TICK); mal();
         if (s.x === s.ziel[0] && s.y === s.ziel[1]) api.geloest();
       };
       mal();
@@ -895,37 +956,71 @@ const MODULE = {
   tresor: {
     name: 'Tresor', bewegt: true, icon: icon('<circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="6"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6"/>'),
     neu(z, M, K) {
-      const marke = z.aus(Object.keys(M.tresor.marken));
-      return { marke, folge: M.tresor.folge[K.kenn].map(i => M.tresor.marken[marke][i]), weit: 0, n: 6 };
+      const marke = z.aus(Object.keys(M.tresor.marken)), { start, rueck } = M.tresor.regel[K.kenn], zahlen = [...M.tresor.marken[marke]];
+      if (rueck) zahlen.reverse();
+      return { marke, soll: zahlen.map((zahl, i) => ({ zahl, richt: i % 2 ? -start : start })) };
     },
     zeige(w, s, api) {
-      const sen = mitSensor(); let uhr = 0, roh = (s.n - 6) * 9;
-      w.innerHTML = `<p class="sage"></p><div class="brett"></div>${sen ? '' : '<div class="pfeile" style="grid-template-columns:1fr 1fr"><button aria-label="nach links drehen">↺</button><button aria-label="nach rechts drehen">↻</button></div>'}<button class="taste">Einrasten</button>`;
-      const sage = w.querySelector('.sage'), W = 360 / 13; let zahlen = '';
-      for (let i = 0; i < 13; i++) zahlen += `<g transform="rotate(${i * W})"><path d="M0-128v12" stroke="#211a22" stroke-width="4"/><text y="-90">${i}</text></g>`;
-      w.querySelector('.brett').innerHTML = `<svg viewBox="-150 -160 300 310"><path d="M-14-158h28L0-132z" fill="#f2c230"/><g class="rad"><circle r="130" fill="#f6f4f1"/><g fill="#211a22" font-family="Barlow Condensed,sans-serif" font-weight="600" font-size="30" text-anchor="middle">${zahlen}</g>
-        <circle r="64" fill="#211a22"/><path d="M0-52V52M-52 0H52" stroke="#f6f4f1" stroke-width="12" stroke-linecap="round"/></g></svg>`;
-      const rad = w.querySelector('.rad');
-      const mal = aufrecht => {
-        rad.setAttribute('transform', `rotate(${-(roh / 9 + 6) * W})`);
-        sage.innerHTML = aufrecht === false ? 'Handy <b>aufrecht</b> halten und wie ein Lenkrad drehen.'
-          : `<b>${s.marke}</b> steht auf der Tür. Zahl ${Math.min(s.weit + 1, 3)} von 3, Zeiger auf <b>${s.n}</b>.`;
+      const sen = mitSensor(), rad = new Zahlenrad();
+      let winkel = sen ? null : 0, bild = 0, letzterKlick = 0, sprung = 0, flach = null, skala = '';
+      for (let i = 0; i < RAD; i++) skala += `<g transform="rotate(${i * SCHRITT})"><path d="M0-129V${i % 5 ? -118 : -110}" stroke="#211a22" stroke-width="${i % 5 ? 2.5 : 5}"/>${i % 5 ? '' : `<text y="-85">${i}</text>`}</g>`;
+      w.innerHTML = `<p class="sage"></p><div class="radfeld"><svg viewBox="-151 -151 302 302" role="img" aria-label="Zahlenrad von 0 bis 39">
+          <g class="scheibe"><circle r="130" fill="#f6f4f1"/>${skala}</g>
+          <g class="lot"><path d="M-16-149h32L0-117z" fill="#f2c230" stroke="#211a22" stroke-width="4" stroke-linejoin="round"/><circle r="75" fill="#211a22"/><text class="jetzt" y="5">–</text>
+          ${[-36, 0, 36].map(x => `<g class="fach" transform="translate(${x} 35)"><rect x="-16.5" y="-13" width="33" height="26" rx="4"/><text y="7"></text></g>`).join('')}</g></svg></div>
+        <div class="neben"><button class="leer">Von vorn</button><button class="taste griff">Griff ziehen</button></div>`;
+      const sage = w.querySelector('.sage'), feld = w.querySelector('.radfeld'), lot = w.querySelector('.lot'), scheibe = w.querySelector('.scheibe'), griff = w.querySelector('.griff');
+      const R = r => r > 0 ? 'R' : 'L';
+      const hinweis = () => sage.innerHTML = flach ? '<b>Halte das Handy aufrecht</b> wie eine Tresortür. Flach liegend merkt es keine Drehung.'
+        : `<b>${s.marke}</b> steht auf der Tür. Dreh ${sen ? 'das ganze Handy wie den Knopf' : 'das Rad mit dem Finger'}. Wo du wendest, rastet die Zahl ein.`;
+      const beschrifte = () => {
+        w.querySelector('.jetzt').textContent = rad.zahl;
+        alle(w, '.fach').forEach((f, i) => {
+          const d = rad.drin[i], dran = i === rad.drin.length;
+          f.setAttribute('class', 'fach' + (d ? ' voll' : dran ? ' dran' : ''));
+          f.querySelector('text').textContent = d ? R(d.richt) + d.zahl : dran && rad.richt ? R(rad.richt) + '…' : '';
+        });
+        griff.disabled = rad.drin.length < 2;
       };
-      const klack = () => { Ton.klick(); vib(18); };
-      if (sen) uhr = setInterval(() => {
-        const g = Sensor.lenkrad(); if (g == null) return mal(false);
-        roh = Math.max(-54, Math.min(54, g));
-        const mitte = (s.n - 6) * 9;
-        if (Math.abs(roh - mitte) > 6) { const n = Math.round(roh / 9) + 6; if (n !== s.n) { s.n = n; klack(); } }
-        mal();
-      }, 50);
-      else alle(w, '.pfeile button').forEach((k, i) => k.onclick = () => { s.n = (s.n + (i ? 1 : 12)) % 13; roh = (s.n - 6) * 9; klack(); mal(); });
-      mal();
-      w.querySelector('.taste').onclick = () => {
-        if (s.n === s.folge[s.weit]) { s.weit++; Ton.pieps(300, .12, .3); vib(60); if (s.weit === 3) api.geloest(); else mal(); }
-        else { const x = s.n; s.weit = 0; mal(); api.fehler(`${x} war falsch. Von vorn.`); }
+      const lauf = t => {
+        bild = requestAnimationFrame(lauf);
+        if (sen) {
+          const g = Sensor.lenkrad();
+          if ((g == null) !== flach) { flach = g == null; hinweis(); }
+          if (g == null) return;
+          winkel ??= g;
+          const d = ((g - winkel) % 360 + 540) % 360 - 180;       // kürzester Weg vom alten zum neuen Winkel
+          if (Math.abs(d) > 45 && ++sprung < 6) return;           // einzelne Ausreißer des Sensors überspringen
+          sprung = 0; winkel += d;
+        }
+        const was = rad.dreh(winkel, t);
+        /* Mit Sensor klebt das Rad am Display und der Zeiger wandert mit; am Finger dreht sich das Rad. */
+        (sen ? lot : scheibe).setAttribute('transform', `rotate(${(sen ? -winkel : winkel).toFixed(1)})`);
+        if (was === 'still') return;
+        if (was === 'start') return beschrifte();
+        if (rad.drin.length > 2) { rad.leeren(); Ton.pieps(240, .2, .3); vib(TICK); meldung('Einmal zu oft gewendet. Fang von vorn an.'); }
+        else if (was === 'gewendet') { letzterKlick = t; Ton.pieps(240, .14, .35); vib(140); }
+        else if (t - letzterKlick > 55) { letzterKlick = t; Ton.klick(); vib(TICK); }      // ein Impuls je Zahl
+        beschrifte();
       };
-      return () => clearInterval(uhr);
+      if (!sen) {
+        let finger = null, zuletzt = 0;
+        const richtung = e => { const b = feld.getBoundingClientRect(); return Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) * 57.2958; };
+        feld.onpointerdown = e => { e.preventDefault(); finger = e.pointerId; zuletzt = richtung(e); try { feld.setPointerCapture(finger); } catch (x) { } };
+        feld.onpointermove = e => { if (e.pointerId !== finger) return; const n = richtung(e); winkel += ((n - zuletzt) % 360 + 540) % 360 - 180; zuletzt = n; };
+        feld.onpointerup = feld.onpointercancel = e => { if (e.pointerId === finger) finger = null; };
+      }
+      w.querySelector('.leer').onclick = () => { rad.leeren(); Ton.klick(); beschrifte(); };
+      griff.onclick = () => {
+        const [a, b, c] = s.soll, passt = (d, x) => d.zahl === x.zahl && d.richt === x.richt;
+        /* Beim Antippen wackelt das Handy: Die Zahl von eben gilt auch noch. */
+        const dritte = rad.zahl === c.zahl || performance.now() - rad.wechsel < 400 && Zahlenrad.zahlBei(rad.vorher) === c.zahl;
+        if (passt(rad.drin[0], a) && passt(rad.drin[1], b) && dritte) return api.geloest();
+        rad.leeren(); beschrifte(); api.fehler('Der Tresor bleibt zu.');
+      };
+      griff.disabled = true; hinweis();
+      bild = requestAnimationFrame(lauf);
+      return () => cancelAnimationFrame(bild);
     }
   },
 
@@ -939,7 +1034,7 @@ const MODULE = {
         <button class="taste">Fertig geschüttelt</button>`;
       const mal = () => w.querySelector('text').textContent = s.n;
       Sensor.beiStoss = () => {
-        s.n++; Ton.klick(); vib(20); mal();
+        s.n++; Ton.klick(); vib(TICK); mal();
         if (s.n > s.soll) { s.n = 0; setTimeout(mal, 500); api.fehler('Einmal zu viel. Die Zählung beginnt neu.'); }
       };
       w.querySelector('.taste').onclick = () => {
@@ -980,7 +1075,7 @@ const MODULE = {
       aus.onpointerdown = e => {
         e.preventDefault(); if (phase !== 2 || !lampe || !tippbar) return;
         tippbar = false;
-        if (lampe === s.kenn) { treffer++; Ton.pieps(880, .08); vib(20); if (treffer === 3) { mal(); return api.geloest(); } lampe = null; wechsel = performance.now() + 500; mal(); }
+        if (lampe === s.kenn) { treffer++; Ton.pieps(880, .08); vib(TICK); if (treffer === 3) { mal(); return api.geloest(); } lampe = null; wechsel = performance.now() + 500; mal(); }
         else { const x = lampe; zurueck(); seit = performance.now() + 900; mal(); api.fehler(`Bei ${x} ausgelöst, das war falsch.`); }
       };
       const uhr = setInterval(() => {
@@ -1020,7 +1115,7 @@ const MODULE = {
         w.querySelector('.klappe,.boden').replaceWith(b);
         alle(b, '.schraube').forEach(k => k.onpointerdown = e => {
           e.preventDefault(); const p = k.dataset.p; if (s.folge.indexOf(p) < s.weit) return;
-          Ton.klick(); vib(30);
+          Ton.klick(); vib(TICK);
           if (s.folge[s.weit] === p) { s.weit++; k.classList.add('raus'); if (s.weit === 4) api.geloest(); }
           else { s.weit = 0; alle(b, '.raus').forEach(x => x.classList.remove('raus')); api.fehler(`${p} war falsch. Alle Schrauben sind wieder drin.`); }
         });
@@ -1197,7 +1292,7 @@ function schluss(gewonnen, grund) {
 /* Handy quer gehalten: Die Bombe bleibt trotzdem fest am Gerät ausgerichtet. */
 function drehsperre() {
   const b = document.getElementById('bombe'); if (!b) return;
-  const w = matchMedia('(pointer:coarse)').matches ? ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360 : 0;
+  const w = navigator.maxTouchPoints > 0 ? ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360 : 0;
   if (!w) { b.style.cssText = ''; return; }
   const quer = w % 180 !== 0, B = quer ? innerHeight : innerWidth, H = quer ? innerWidth : innerHeight;
   b.style.cssText = `inset:auto;left:50%;top:50%;width:${B}px;height:${H}px;transform:translate(-50%,-50%) rotate(${-w}deg);padding:8px 12px`;
@@ -1207,8 +1302,9 @@ addEventListener('resize', drehsperre); addEventListener('orientationchange', ()
 let wach = null;
 async function wachBleiben() { try { wach = await navigator.wakeLock?.request('screen'); } catch (e) { } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Spiel.code) wachBleiben(); });
+/* 'portrait-primary' statt 'portrait': Sonst dreht Android das Bild mit, wenn man das Handy beim Tresor auf den Kopf stellt. */
 async function bildschirmFest() {
-  try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('portrait'); } catch (e) { }
+  try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('portrait-primary'); } catch (e) { }
 }
 function bildschirmFrei() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } }
 
@@ -1229,7 +1325,7 @@ function zeigeStart() {
     <div class="kabel" aria-hidden="true"><i></i><svg viewBox="0 0 360 260" preserveAspectRatio="none" fill="none" stroke-linecap="butt">
       ${[['M166 6C166 110 20 70 40 160S86 215 86 262', '#f2c230'], ['M194 6C194 90 350 80 318 160S274 205 274 262', '#4f86ee']].map(([d, f]) => `<path d="${d}" stroke="#211a22" stroke-width="22" vector-effect="non-scaling-stroke"/><path d="${d}" stroke="${f}" stroke-width="15" vector-effect="non-scaling-stroke"/>`).join('')}</svg></div>
     <div class="zwei"><button class="taste stecker" data-tu="neu">Neues Spiel</button><button class="taste stecker" data-tu="beitreten">Beitreten</button></div>
-    <p class="mitte" style="padding-top:12px"><button class="still" data-tu="hilfe">So geht’s</button></p></main>`;
+    <p class="mitte" style="padding-top:12px"><button class="still" data-tu="hilfe">So geht’s</button></p><p class="fassung">Fassung ${FASSUNG}</p></main>`;
 }
 function zeigeNeu() {
   app.innerHTML = `<main class="lack">${zeile('Neues Spiel')}<p>Wie viele Leute spielen mit, dich eingeschlossen?</p>
@@ -1243,7 +1339,7 @@ function zeigeBeitreten(vor = '') {
   e.oninput = () => {
     const c = lesCode(e.value), h = app.querySelector('.hinweis');
     if (c) { Spiel.code = c; Spiel.ich = 0; Spiel.runde = 1; zeigeLobby(); }
-    else h.textContent = e.value.length >= 5 ? 'Diesen Code gibt es nicht. Vergleicht noch einmal jedes Zeichen.' : '';
+    else h.textContent = e.value.length >= 5 ? 'Diesen Code gibt es nicht. Vergleicht jedes Zeichen. Stimmt alles, ladet auf beiden Handys die Seite neu.' : '';
   };
   e.focus();
 }
@@ -1278,6 +1374,11 @@ function zeigeHeft(M) {
     ${s.map(x => `<section class="blatt" id="b-${x}"><h2>${SEITEN[x].titel}</h2>${SEITEN[x].html(M)}</section>`).join('')}</main>
     <div class="fuss"><button class="taste" data-tu="weiter">Nächste Runde</button></div>`;
 }
+let vibGetestet = false;
+const vibText = () => istApple ? 'iPhones lassen Webseiten nicht vibrieren. Dafür gibt es Ton und Licht.'
+  : istFirefox ? 'Firefox vibriert nicht. Öffne den Link in Chrome, sonst gibt es nur Ton und Licht.'
+  : !kannVibrieren() ? 'Dieser Browser kann nicht vibrieren. Dafür gibt es Ton und Licht.'
+  : vibGetestet ? 'Nichts gespürt? Dann Stummmodus, „Nicht stören“ und Energiesparmodus ausschalten.' : 'Teste kurz, ob du etwas spürst.';
 function zeigeBereit(M) {
   document.body.className = '';
   const st = Spiel.sensorAus ? ['Ausgeschaltet. Die Bombe kommt ohne Kippen und Schütteln.', 'Einschalten']
@@ -1287,7 +1388,8 @@ function zeigeBereit(M) {
     <main style="padding:0 16px;flex:1;display:flex;flex-direction:column"><p>Zeig dein Display niemandem. Die anderen haben die Anleitung und fragen dich aus.</p>
     <div class="grade" role="group" aria-label="Schwierigkeit">${Object.entries(GRADE).map(([g, G]) => `<button class="grad" data-tu="grad" data-n="${g}" aria-pressed="${Spiel.grad == g}"><b>${G.name}</b>${G.text}</button>`).join('')}</div>
     <div class="pruef"><div><span><b>Bewegung</b><small>${st[0]}</small></span><button data-tu="sensor">${st[1]}</button></div>
-      <div><span><b>Ton</b><small>${Spiel.ton ? 'An. Lautstärke hochdrehen.' : 'Der Ton ist aus.'}</small></span><button data-tu="ton">${Spiel.ton ? 'Aus' : 'An'}</button></div></div>
+      <div><span><b>Ton</b><small>${Spiel.ton ? 'An. Lautstärke hochdrehen.' : 'Der Ton ist aus.'}</small></span><button data-tu="ton">${Spiel.ton ? 'Aus' : 'An'}</button></div>
+      <div><span><b>Vibration</b><small>${vibText()}</small></span>${kannVibrieren() ? `<button data-tu="vibration">${vibGetestet ? 'Nochmal' : 'Testen'}</button>` : ''}</div></div>
     <p class="hinweis">Beim Schütteln und über Kopf das Handy gut festhalten. Auf dem iPhone vorher die Hochformat-Sperre einschalten.</p>
     <div class="schieb"><button class="taste breit" data-tu="scharf">Bombe scharf machen</button>
     <p class="mitte"><button class="still" data-tu="weiter">Nächste Runde</button></p></div></main></div>`;
@@ -1316,7 +1418,8 @@ const TU = {
   los: zeigeRunde,
   blatt: (d, e) => { e.preventDefault(); document.getElementById('b-' + d.b).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
   grad: d => { Spiel.grad = +d.n; merke(); neuBereit(); },
-  ton() { Spiel.ton = !Spiel.ton; merke(); Ton.start(); Ton.gut(); if (Spiel.ton) vib(80); neuBereit(); },
+  ton() { Spiel.ton = !Spiel.ton; merke(); Ton.start(); Ton.gut(); neuBereit(); },
+  vibration() { vibGetestet = true; vib([300, 150, 300, 150, 600]); neuBereit(); },
   async sensor() {
     if (Sensor.status === 'bereit') Spiel.sensorAus = !Spiel.sensorAus;
     else { Spiel.sensorAus = false; await Sensor.start(); }
