@@ -40,6 +40,7 @@ footer{padding:14px 14px max(10px,env(safe-area-inset-bottom))}
 #buehne{position:relative;display:grid;place-items:center;overflow:auto hidden;background:radial-gradient(ellipse at 40% 50%,#24505a,var(--nacht) 72%)}
 #hoehle{display:block;touch-action:pan-x;image-rendering:auto}body[data-ansicht=spiel] #hoehle{cursor:none}
 body:not([data-ansicht=spiel]) #buehne{grid-row:1/-1;grid-column:1}body:not([data-ansicht=spiel]) #karten{grid-row:1/-1;grid-column:1}
+#bitte{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:4;background:var(--rose);color:#3b1420;padding:10px 18px 12px;clip-path:var(--ecke);font-size:17px;text-align:center;max-width:92%;width:max-content;pointer-events:auto}#bitte p{margin:0 0 8px}#bitte .zeile{justify-content:center}
 #lage,#hinweis,#warten{position:absolute;left:50%;transform:translateX(-50%);z-index:3;background:rgba(42,26,40,.92);padding:7px 16px;clip-path:var(--ecke);font-size:16px;text-align:center;max-width:92%;pointer-events:none;width:max-content}
 #lage{top:10px}#hinweis{bottom:14px;opacity:0}#hinweis.da{animation:hin 2.6s}@keyframes hin{0%,75%{opacity:1}100%{opacity:0}}#warten{top:44%;background:var(--rose);color:#3b1420}
 #klangfeld{position:fixed;z-index:9;right:14px;top:62px;display:grid;grid-template-columns:auto 190px;gap:8px 14px;align-items:center;background:var(--erde2);padding:14px 16px;clip-path:var(--ecke)}#klangfeld button{background:var(--erde)}#klangfeld button[aria-pressed=true]{background:var(--moos)}
@@ -84,7 +85,7 @@ label{display:block;font:24px/1.1 "Jersey 15",sans-serif;margin:16px 0 6px}.teil
     <button type="button" id="neustart">Neustart</button><button type="button" id="auswahl">Levelwahl</button><button type="button" data-auf="klang">Klang</button>
   </div>
 </header>
-<main id="buehne"><canvas id="hoehle" width="1280" height="480" aria-label="Spielfeld"></canvas><div id="lage" hidden></div><div id="hinweis" role="status"></div><div id="warten" hidden>Warte auf deinen Mitspieler …</div></main>
+<main id="buehne"><canvas id="hoehle" width="1280" height="480" aria-label="Spielfeld"></canvas><div id="lage" hidden></div><div id="bitte" role="alert" hidden><p id="bittetext"></p><div class="zeile"><button type="button" id="bitteja" class="haupt">Einverstanden</button><button type="button" id="bittenein">Nein, weiterspielen</button></div></div><div id="hinweis" role="status"></div><div id="warten" hidden>Warte auf deinen Mitspieler …</div></main>
 <footer><div id="leiste"></div></footer>
 <div id="klangfeld" role="group" aria-label="Klang" hidden>
   <button type="button" data-klang="musik">Musik an</button><input type="range" id="musiklaut" min="0" max="100" step="5" aria-label="Lautstärke der Musik">
@@ -147,6 +148,7 @@ label{display:block;font:24px/1.1 "Jersey 15",sans-serif;margin:16px 0 6px}.teil
   <section class="karte" data-karte="ende" hidden style="max-width:560px">
     <h2 id="endtitel"></h2><p id="endtext"></p>
     <div class="zeile"><button type="button" id="zurueckende">Zurückspulen</button><button type="button" id="weiter">Nächstes Level</button><button type="button" id="nochmal">Noch einmal</button><button type="button" id="auswahlende">Levelwahl</button></div>
+    <p id="endinfo" style="margin:12px 0 0">Es genügt, wenn einer von euch drückt.</p>
   </section>
 
   <section class="karte" data-karte="hilfe" hidden>
@@ -154,7 +156,8 @@ label{display:block;font:24px/1.1 "Jersey 15",sans-serif;margin:16px 0 6px}.teil
     <div class="hilfe"><div><h3>Maus</h3><dl><dt>Linksklick</dt><dd>gewählte Fähigkeit vergeben</dd><dt>Rechtsklick</dt><dd>Stelle für den anderen markieren</dd><dt>Mausrad, 1–8</dt><dd>Fähigkeit wechseln</dd></dl></div>
     <div><h3>Spieler 2 im Testmodus</h3><dl><dt>W A S D</dt><dd>Zeiger bewegen</dd><dt>Q</dt><dd>Fähigkeit wechseln</dd><dt>E</dt><dd>vergeben</dd><dt>X</dt><dd>Stelle markieren</dd></dl></div>
     <div><h3>Für beide</h3><dl><dt>Leertaste</dt><dd>Pause; Befehle gehen weiter</dd><dt>R</dt><dd>vier Sekunden zurückspulen, auch mehrmals</dd><dt>F</dt><dd>dreifaches Tempo</dd><dt>L</dt><dd>Lineal für Sturzhöhen</dd><dt>M</dt><dd>Musik an oder aus</dd></dl></div>
-    <div><h3>Gut zu wissen</h3><p>Die gestrichelte Linie zeigt, was eine Fähigkeit bewirkt, bevor ihr klickt. Den Bohrer könnt ihr jederzeit vergeben, er wartet auf die nächste Erdwand. Wühler, Bohrer und Stegspinner lassen sich mitten in der Arbeit umschulen.</p></div></div>
+    <div><h3>Gut zu wissen</h3><p>Die gestrichelte Linie zeigt, was eine Fähigkeit bewirkt, bevor ihr klickt. Den Bohrer könnt ihr jederzeit vergeben, er wartet auf die nächste Erdwand. Wühler, Bohrer und Stegspinner lassen sich mitten in der Arbeit umschulen.</p>
+    <p>Ein Wurzler kommt frei, wenn man ihm den Boden wegnimmt. Stege lassen sich aneinanderhängen, durchgraben und durchbohren. Wer auf einem Steg landet, fällt bis zu 16 Pixel kürzer. Kristalle öffnen Gitter, Stolperwurzeln schließen sie.</p></div></div>
     <button type="button" data-zu="menue">Zurück</button>
   </section>
 </div>
@@ -238,8 +241,8 @@ class Sim {
   }
 
   // Was kommt in Laufrichtung zuerst, höchstens 8 Pixel weit?
-  davor(f) {
-    for (let k = 1; k <= 8; k++) for (let r = 2; r <= 8; r++) { const m = this.stoff(f.x + f.d * k, f.y - r); if (m) return m; }
+  davor(f, ab = 2) {
+    for (let k = 1; k <= 8; k++) for (let r = ab; r <= 8; r++) { const m = this.stoff(f.x + f.d * k, f.y - r); if (m) return m; }
     return LUFT;
   }
 
@@ -248,7 +251,7 @@ class Sim {
     if (!f || this.hindernis(f, was, spieler)) return false;
     this.vorratVon(spieler)[was]--;
     if (was === 'tunnel') {
-      const m = this.davor(f), boden = f.z === Z.LAUF || f.z === Z.FERTIG || f.z === Z.WUEHL || f.z === Z.BAU;
+      const m = this.davor(f, 6), boden = f.z === Z.LAUF || f.z === Z.FERTIG || f.z === Z.WUEHL || f.z === Z.BAU;
       if (boden && (m === ERDE || m === STEG)) { f.z = Z.BOHR; f.c = 0; } else f.bohr = 1;
       this.melde('gib', f, was); return true;
     }
@@ -366,18 +369,23 @@ class Sim {
     }
   }
 
+  oeffne([gx, gy, gw, gh]) { for (let y = gy; y < gy + gh; y++) for (let x = gx; x < gx + gw; x++) if (this.stoff(x, y) === TOR) this.setze(x, y, LUFT); }
+  schliesse([gx, gy, gw, gh]) { // Fallgitter: wer genau darunter steht, wird dorthin geschoben, wo er herkam
+    for (let y = gy; y < gy + gh; y++) for (let x = gx; x < gx + gw; x++) if (this.stoff(x, y) === LUFT) this.setze(x, y, TOR);
+    for (const f of this.f) if (f.z !== Z.WEG && f.z !== Z.ZIEL && f.x >= gx && f.x < gx + gw && f.y > gy && f.y <= gy + gh) f.x = f.d > 0 ? gx - 1 : gx + gw;
+  }
+
   laufe(f) {
     const L = this.level;
     if (!this.fest(f.x, f.y)) { f.z = Z.FALL; f.s = 0; return; }
     for (const e of L.ziele) if ((e[2] === undefined || e[2] === f.o) && Math.abs(f.x - e[0]) <= 2 && Math.abs(f.y - e[1]) <= 4) {
       f.z = Z.ZIEL; f.c = 0; this.gerettet[f.o]++; this.melde('ziel', f); return;
     }
-    (L.schalter || []).forEach((s, i) => {
-      if (!this.schalter[i] && s.spieler === f.o && Math.abs(f.x - s.x) <= 4 && Math.abs(f.y - s.y) <= 8) {
-        this.schalter[i] = 1; this.melde('schalter', f, i);
-        const [gx, gy, gw, gh] = s.tor;
-        for (let y = gy; y < gy + gh; y++) for (let x = gx; x < gx + gw; x++) if (this.stoff(x, y) === TOR) this.setze(x, y, LUFT);
-      }
+    (L.schalter || []).forEach((s, i) => { // Kristall oder Stolperwurzel (zu: true); ohne "spieler" gilt er für alle
+      if (this.schalter[i] || (s.spieler !== undefined && s.spieler !== f.o) || Math.abs(f.x - s.x) > (s.zu ? 1 : 4) || Math.abs(f.y - s.y) > 8) return;
+      this.schalter[i] = 1; this.melde('schalter', f, i);
+      if (s.zu) return this.schliesse(s.tor);
+      if (L.schalter.every((q, j) => q.zu || q.tor[0] !== s.tor[0] || q.tor[1] !== s.tor[1] || this.schalter[j])) this.oeffne(s.tor); // erst wenn alle Kristalle dieses Tors leuchten
     });
     const nx = f.x + f.d;
     for (const b of this.f) {
@@ -502,438 +510,276 @@ class Bauplan {
 }
 
 // ===== Levels =====
-// Koordinaten in Spielpixeln (640 x 240). y zählt nach unten; eine Funzel steht auf der Zeile y.
-// vorrat: ein Eintrag = gemeinsamer Vorrat, zwei Einträge = je Spieler.
-// eigene: true = jeder darf nur Funzeln der eigenen Farbe befehligen.
-// ziele: [x, y] für alle, [x, y, spieler] nur für eine Farbe. kennung: Schlüssel für den Fortschritt, nie ändern.
+// Neue Levels hier ergänzen. Koordinaten in Spielpixeln: 640 breit, 240 hoch, y nach unten.
+// vorrat: ein Eintrag = gemeinsamer Vorrat, zwei Einträge = je Spieler. eigene: true = jeder steuert nur seine Farbe.
+// schalter: Kristall (öffnet sein Gitter, wenn alle Kristalle desselben Gitters leuchten) oder mit zu: true eine Stolperwurzel (schließt es).
+// Ziele und Schalter ohne Spieler gelten für beide.
 const MODI = [
   { name: 'Alles gemeinsam', regel: 'Eine Horde, ein Vorrat: Beide dürfen jede Funzel ansprechen und jede Fähigkeit vergeben.' },
   { name: 'Zwei Horden', regel: 'Jeder befehligt nur die eigene Farbe. Ohne die Fähigkeiten des anderen kommt keiner heim.' },
-  { name: 'Geteilte Fähigkeiten', regel: 'Eine Horde, aber die Fähigkeiten sind aufgeteilt: Bernstein bearbeitet den Boden, Eis baut, klettert, schwebt und federt.' },
+  { name: 'Geteilte Fähigkeiten', regel: 'Eine Horde, aber jeder kann etwas anderes. Die Aufteilung wechselt in jedem Level.' },
 ];
 const pfuetze = (x0, x1, y) => [x0, y + 5, x1 - x0, 9]; // Wasser passend zu Bauplan.becken
+
 const LEVELS = [
   {
-    modus: 0, kennung: 0, welt: 0, saat: 0, name: 'Moosgrotte', schwer: 'zum Kennenlernen',
-    tipp: 'Stürze über 64 Pixel löschen das Licht. Unter dem rechten Absatz liegt ein Zwischenboden.',
-    horden: [{ spieler: 0, x: 46, y: 40, d: 1, anzahl: 16, alle: 40, ab: 40 }],
-    noetig: [10],
-    vorrat: [{ schirm: 3, steg: 3, wurzel: 2, wuehl: 2, tunnel: 2, puff: 2 }],
-    ziele: [[172, 198]],
-    wasser: [],
+    modus: 0, kennung: 'A1', welt: 0, saat: 0, name: 'Moosgrotte', schwer: 'mittel', tipp: 'Wer einen Steg baut, hat Verfolger im Nacken. Haltet sie auf, aber lasst den Wächter am Ende nicht im Weg stehen.',
+    horden: [{ spieler: 0, x: 46, y: 40, d: 1, anzahl: 16, alle: 40, ab: 40 }], noetig: [15],
+    vorrat: [{ steg: 1, wurzel: 1, wuehl: 1, tunnel: 1, puff: 1 }], ziele: [[172, 198]], wasser: [],
     gelaende(b) {
-      b.kasten(STEIN, 0, 0, 640, 12); b.zotteln(STEIN, 14, 626, 12, 12);
-      b.kasten(STEIN, 0, 0, 14, 240); b.kasten(STEIN, 560, 0, 640, 240);
-      b.kasten(ERDE, 14, 88, 210, 124); b.zotteln(ERDE, 134, 206, 124, 7);
-      b.kasten(STEIN, 14, 124, 130, 240);
+      b.kasten(STEIN, 0, 0, 640, 12); b.zotteln(STEIN, 14, 626, 12, 12); b.kasten(STEIN, 0, 0, 14, 240); b.kasten(STEIN, 560, 0, 640, 240);
+      b.kasten(ERDE, 14, 88, 210, 124); b.zotteln(ERDE, 134, 206, 124, 7); b.kasten(STEIN, 14, 124, 130, 240);
       b.kasten(STEIN, 250, 88, 356, 118); b.kasten(ERDE, 250, 118, 356, 128); b.zotteln(ERDE, 254, 356, 128, 9);
       b.kasten(ERDE, 356, 88, 560, 118); b.zotteln(ERDE, 358, 556, 118, 6);
       b.kasten(STEIN, 372, 148, 540, 156); b.kasten(ERDE, 384, 156, 528, 162); b.zotteln(ERDE, 386, 526, 162, 7);
-      b.kasten(ERDE, 350, 12, 376, 88);
-      b.kasten(STEIN, 130, 198, 560, 240);
-      b.kasten(ERDE, 300, 195, 380, 198); b.kasten(ERDE, 312, 192, 364, 195);
+      b.kasten(ERDE, 350, 12, 376, 88); b.kasten(STEIN, 130, 198, 560, 240); b.kasten(ERDE, 300, 195, 380, 198); b.kasten(ERDE, 312, 192, 364, 195);
     },
   },
   {
-    modus: 0, kennung: 'a2', welt: 0, saat: 30, name: 'Drei Stockwerke', schwer: 'leicht',
-    tipp: 'Erde lässt sich graben, Stein nicht. Sucht in jedem Stockwerk die weiche Stelle.',
-    horden: [{ spieler: 0, x: 46, y: 40, d: 1, anzahl: 16, alle: 40, ab: 40 }],
-    noetig: [14],
-    vorrat: [{ wuehl: 3, tunnel: 2 }],
-    ziele: [[570, 204]], wasser: [],
+    modus: 0, kennung: 'A2', welt: 4, saat: 21, name: 'Weitsprung', schwer: 'mittel', tipp: 'Diese Lücke ist zu weit für einen Steg und zu weit für einen Federhut.',
+    horden: [{ spieler: 0, x: 46, y: 100, d: 1, anzahl: 16, alle: 30, ab: 40 }], noetig: [14],
+    vorrat: [{ steg: 1, feder: 1, wurzel: 1, puff: 1, schirm: 1 }], ziele: [[560, 142]], wasser: [[200, 200, 107, 36]],
     gelaende(b) {
-      b.huelle(12, 204);
-      b.kasten(STEIN, 14, 88, 310, 102); b.kasten(ERDE, 310, 88, 626, 102); b.zotteln(ERDE, 312, 624, 102, 4);
-      b.kasten(ERDE, 14, 146, 250, 160); b.zotteln(ERDE, 16, 248, 160, 4); b.kasten(STEIN, 250, 146, 500, 160); b.kasten(STEIN, 500, 102, 510, 160);
-      b.kasten(ERDE, 330, 160, 362, 204);
+      b.huelle(12, 236); b.kasten(STEIN, 14, 150, 200, 236); b.kasten(ERDE, 14, 150, 200, 170); b.kasten(STEIN, 307, 142, 626, 236); b.kasten(ERDE, 330, 142, 470, 152);
     },
   },
   {
-    modus: 0, kennung: 'a3', welt: 5, saat: 31, name: 'Hoch hinaus', schwer: 'leicht',
-    tipp: 'Ein Steg schafft 16 Pixel Höhe. Wer am Ende jubelt, kann sofort weiterbauen.',
-    horden: [{ spieler: 0, x: 40, y: 150, d: 1, anzahl: 16, alle: 40, ab: 40 }],
-    noetig: [14],
-    vorrat: [{ steg: 5 }],
-    ziele: [[540, 148]], wasser: [],
+    modus: 0, kennung: 'A3', welt: 5, saat: 27, name: 'Über den Sockel', schwer: 'mittel', tipp: 'Im Fuß der Wand steckt Stein, weiter oben ist sie weich.',
+    horden: [{ spieler: 0, x: 46, y: 110, d: 1, anzahl: 16, alle: 40, ab: 40 }], noetig: [14],
+    vorrat: [{ feder: 2, steg: 1, tunnel: 1, wurzel: 1 }], ziele: [[570, 160]], wasser: [pfuetze(190, 230, 160), pfuetze(440, 480, 160)],
     gelaende(b) {
-      b.huelle(14, 204);
-      b.kasten(STEIN, 200, 182, 626, 240); b.kasten(ERDE, 200, 176, 400, 182);
-      b.kasten(STEIN, 400, 154, 626, 240); b.kasten(ERDE, 400, 148, 626, 154);
+      b.huelle(10, 160); b.becken(190, 230, 160); b.becken(440, 480, 160); b.kasten(STEIN, 234, 152, 240, 160);
+      b.kasten(ERDE, 330, 12, 356, 148); b.kasten(STEIN, 330, 148, 356, 160);
     },
   },
   {
-    modus: 0, kennung: 'a4', welt: 0, saat: 32, name: 'Der Türöffner', schwer: 'leicht',
-    tipp: 'Einer klettert zum Kristall hinauf, die anderen warten vor dem Tor. Vergesst seinen Rückweg nicht.',
-    horden: [{ spieler: 0, x: 46, y: 150, d: 1, anzahl: 16, alle: 40, ab: 40 }],
-    noetig: [14],
-    vorrat: [{ haft: 2, schirm: 2, tunnel: 1 }],
-    ziele: [[546, 196]], wasser: [],
-    schalter: [{ spieler: 0, x: 322, y: 90, tor: [300, 146, 8, 50] }],
+    modus: 0, kennung: 'A4', welt: 3, saat: 22, name: 'Wartegrube', schwer: 'knifflig', tipp: 'Einer geht voraus, die anderen warten unter der Erde. Die Stolperwurzel schließt ein Gitter, und das kann auch nützlich sein.',
+    horden: [{ spieler: 0, x: 214, y: 80, d: 1, anzahl: 16, alle: 40, ab: 40 }], noetig: [14],
+    vorrat: [{ wuehl: 1, steg: 1, tunnel: 2, feder: 1 }], ziele: [[56, 184]], wasser: [pfuetze(460, 498, 184), pfuetze(112, 176, 184)],
+    schalter: [{ x: 590, y: 184, tor: [112, 184, 64, 5], zu: true }],
     gelaende(b) {
-      b.huelle(12, 196);
-      b.kasten(STEIN, 300, 90, 340, 146); b.zotteln(STEIN, 310, 338, 146, 5); b.kasten(TOR, 300, 146, 308, 196);
-      b.kasten(ERDE, 420, 12, 446, 196);
+      b.huelle(12, 184); b.kasten(STEIN, 180, 124, 410, 184); b.kasten(ERDE, 180, 124, 410, 146); b.becken(112, 176, 184); b.becken(460, 498, 184);
+      b.kasten(ERDE, 540, 12, 560, 184); b.kasten(STEIN, 84, 154, 94, 184);
     },
   },
   {
-    modus: 0, kennung: 'a5', welt: 3, saat: 33, name: 'Kellergeister', schwer: 'mittel',
-    tipp: 'Unter den Füßen wartet nicht überall ein Boden. Schaut erst, wo ihr landet.',
-    horden: [{ spieler: 0, x: 46, y: 40, d: 1, anzahl: 16, alle: 40, ab: 40 }],
-    noetig: [13],
-    vorrat: [{ wuehl: 3, wurzel: 1, puff: 1 }],
-    ziele: [[70, 200]], wasser: [[338, 222, 288, 14]],
+    modus: 0, kennung: 'A5', welt: 2, saat: 30, name: 'Zwei Boten', schwer: 'knifflig', tipp: 'Das Gitter öffnet sich erst, wenn beide Kristalle leuchten. Packt jedem Boten das Richtige ein.',
+    horden: [{ spieler: 0, x: 320, y: 40, d: 1, anzahl: 14, alle: 40, ab: 40 }], noetig: [12],
+    vorrat: [{ haft: 2, schirm: 1, steg: 1, tunnel: 1, feder: 1 }], ziele: [[596, 160]], wasser: [pfuetze(150, 188, 112)],
+    schalter: [{ x: 40, y: 112, tor: [240, 100, 160, 6] }, { x: 562, y: 160, tor: [240, 100, 160, 6] }],
     gelaende(b) {
-      b.huelle(10);
-      b.kasten(ERDE, 14, 84, 626, 98); b.kasten(STEIN, 130, 84, 226, 98); b.kasten(STEIN, 420, 84, 520, 98); b.zotteln(ERDE, 226, 418, 98, 5); b.zotteln(ERDE, 522, 624, 98, 5);
-      b.kasten(ERDE, 200, 142, 430, 156); b.zotteln(ERDE, 202, 428, 156, 5); b.kasten(STEIN, 194, 120, 200, 156);
-      b.kasten(STEIN, 14, 200, 338, 240); b.kasten(STEIN, 330, 176, 338, 200); b.kasten(STEIN, 338, 236, 626, 240);
+      b.huelle(8, 160); b.kasten(STEIN, 14, 112, 240, 130); b.becken(150, 188, 112); b.kasten(STEIN, 230, 60, 240, 112); b.kasten(TOR, 240, 100, 400, 106); b.kasten(STEIN, 400, 60, 410, 106);
+      b.kasten(STEIN, 462, 130, 470, 160); b.kasten(ERDE, 510, 12, 530, 160);
     },
   },
   {
-    modus: 0, kennung: 'a6', welt: 4, saat: 34, name: 'Sprungbrett', schwer: 'mittel',
-    tipp: 'Ein Federhut trägt alle über Wasser und Mauern, bleibt aber selbst zurück.',
-    horden: [{ spieler: 0, x: 46, y: 120, d: 1, anzahl: 16, alle: 40, ab: 40 }],
-    noetig: [12],
-    vorrat: [{ feder: 3, schirm: 1 }],
-    ziele: [[560, 170]], wasser: [[240, 200, 46, 36]],
+    modus: 0, kennung: 'A6', welt: 5, saat: 23, name: 'Vorhut', schwer: 'knifflig', tipp: 'Hinter dem Ersten fällt das Gitter. Er muss den ganzen Weg fertig haben, bevor er den Kristall berührt.',
+    horden: [{ spieler: 0, x: 40, y: 60, d: 1, anzahl: 14, alle: 40, ab: 40 }], noetig: [14],
+    vorrat: [{ tunnel: 1, schirm: 1, steg: 3, wurzel: 1 }], ziele: [[584, 176]], wasser: [pfuetze(180, 218, 104)],
+    schalter: [{ x: 140, y: 104, tor: [114, 12, 8, 92], zu: true }, { x: 510, y: 176, tor: [114, 12, 8, 92] }],
     gelaende(b) {
-      b.huelle(14, 236);
-      b.kasten(ERDE, 14, 170, 240, 240); b.kasten(STEIN, 14, 190, 240, 240); b.kasten(STEIN, 286, 170, 626, 240);
-      b.kasten(STEIN, 430, 126, 446, 170);
+      b.huelle(10, 176); b.kasten(STEIN, 14, 104, 330, 176); b.becken(180, 218, 104); b.kasten(ERDE, 270, 12, 290, 104); b.kasten(STEIN, 440, 166, 450, 176);
     },
   },
   {
-    modus: 0, kennung: 'a7', welt: 0, saat: 35, name: 'Halbe Höhe', schwer: 'mittel',
-    tipp: 'Die Klippe ist zu hoch zum Springen. Zwei halbe Stürze sind keiner.',
-    horden: [{ spieler: 0, x: 46, y: 36, d: 1, anzahl: 16, alle: 40, ab: 40 }],
-    noetig: [11],
-    vorrat: [{ wuehl: 2, tunnel: 2, steg: 2, wurzel: 1, puff: 1 }],
-    ziele: [[560, 164]], wasser: [pfuetze(430, 468, 164)],
+    modus: 0, kennung: 'A7', welt: 4, saat: 26, name: 'Von beiden Seiten', schwer: 'schwer', tipp: 'Nur eine einzige Funzel darf verloren gehen. Einen Wurzler kann man auch freigraben.',
+    horden: [{ spieler: 0, x: 50, y: 56, d: 1, anzahl: 8, alle: 40, ab: 40 }, { spieler: 0, x: 590, y: 56, d: -1, anzahl: 8, alle: 40, ab: 40 }], noetig: [15],
+    vorrat: [{ steg: 2, wurzel: 2, tunnel: 1, wuehl: 1, puff: 1 }], ziele: [[320, 146]], wasser: [[14, 222, 206, 14], [420, 222, 206, 14]],
     gelaende(b) {
-      b.huelle(6, 164);
-      b.kasten(ERDE, 14, 64, 250, 164);
-      b.becken(430, 468, 164);
+      b.huelle(12, 236); b.kasten(STEIN, 14, 100, 180, 118); b.kasten(ERDE, 60, 100, 180, 110); b.kasten(STEIN, 460, 100, 626, 118); b.kasten(ERDE, 462, 100, 500, 104);
+      b.kasten(STEIN, 220, 84, 250, 236); b.kasten(STEIN, 390, 84, 420, 236); b.kasten(STEIN, 250, 146, 390, 236); b.kasten(ERDE, 500, 12, 520, 100);
     },
   },
   {
-    modus: 0, kennung: 'a8', welt: 5, saat: 36, name: 'Kehrtwende', schwer: 'knifflig',
-    tipp: 'Rechts geht es nur ins Dunkel. Schickt sie zurück, bevor sie es merken.',
-    horden: [{ spieler: 0, x: 300, y: 50, d: 1, anzahl: 16, alle: 40, ab: 40 }],
-    noetig: [12],
-    vorrat: [{ wurzel: 2, tunnel: 2, wuehl: 1, puff: 1 }],
-    ziele: [[62, 212]], wasser: [[338, 220, 288, 16]],
+    modus: 0, kennung: 'A8', welt: 0, saat: 24, name: 'Im Fels', schwer: 'schwer', tipp: 'Der Sturz ist zu tief. Teilt ihn mitten im Berg in zwei Hälften.',
+    horden: [{ spieler: 0, x: 46, y: 30, d: 1, anzahl: 16, alle: 40, ab: 40 }], noetig: [15],
+    vorrat: [{ wurzel: 1, wuehl: 2, tunnel: 2, schirm: 1 }], ziele: [[560, 204]], wasser: [],
     gelaende(b) {
-      b.huelle(12, 236);
-      b.kasten(ERDE, 190, 90, 430, 104); b.zotteln(ERDE, 192, 428, 104, 6); b.kasten(ERDE, 215, 12, 233, 90);
-      b.kasten(STEIN, 14, 212, 338, 240); b.kasten(ERDE, 120, 150, 330, 164); b.zotteln(ERDE, 122, 328, 164, 4);
-      b.kasten(STEIN, 112, 104, 120, 164); b.kasten(STEIN, 330, 150, 338, 212);
+      b.huelle(6, 204); b.kasten(ERDE, 14, 60, 260, 204); b.kasten(STEIN, 14, 60, 130, 76); b.kasten(STEIN, 106, 130, 260, 136); b.kasten(STEIN, 14, 176, 200, 204);
     },
   },
   {
-    modus: 0, kennung: 'a9', welt: 3, saat: 37, name: 'Von beiden Seiten', schwer: 'knifflig',
-    tipp: 'Zwei Gruppen, ein Ziel in der Mitte. Teilt euch auf.',
-    horden: [{ spieler: 0, x: 50, y: 56, d: 1, anzahl: 8, alle: 40, ab: 40 }, { spieler: 0, x: 590, y: 56, d: -1, anzahl: 8, alle: 40, ab: 40 }],
-    noetig: [11],
-    vorrat: [{ steg: 3, wurzel: 2, tunnel: 1, puff: 2 }],
-    ziele: [[320, 146]], wasser: [[14, 222, 206, 14], [420, 222, 206, 14]],
+    modus: 0, kennung: 'A9', welt: 1, saat: 28, name: 'Zweite Welle', schwer: 'schwer', tipp: 'Später kommt oben rechts Nachschub, und der fällt zu tief. Wer auf einem Steg landet, fällt kürzer.',
+    horden: [{ spieler: 0, x: 46, y: 110, d: 1, anzahl: 8, alle: 40, ab: 40 }, { spieler: 0, x: 480, y: 84, d: 1, anzahl: 8, alle: 40, ab: 900 }], noetig: [14],
+    vorrat: [{ steg: 2, tunnel: 1, wurzel: 1, puff: 1, feder: 1 }], ziele: [[606, 160]], wasser: [pfuetze(180, 218, 160)],
     gelaende(b) {
-      b.huelle(12, 236);
-      b.kasten(ERDE, 14, 100, 180, 116); b.zotteln(ERDE, 16, 178, 116, 8); b.kasten(ERDE, 460, 100, 626, 116); b.zotteln(ERDE, 462, 624, 116, 8);
-      b.kasten(STEIN, 220, 84, 250, 236); b.kasten(STEIN, 390, 84, 420, 236); b.kasten(STEIN, 250, 146, 390, 236);
-      b.kasten(ERDE, 500, 12, 520, 100);
+      b.huelle(10, 160); b.becken(180, 218, 160); b.kasten(ERDE, 300, 12, 322, 160); b.kasten(STEIN, 566, 128, 574, 160);
     },
   },
   {
-    modus: 0, kennung: 'a10', welt: 0, saat: 17, name: 'Großer Umzug', schwer: 'schwer',
-    tipp: 'Drei Stockwerke, fünf Hindernisse. Wer oben klettert, ist unten der Erste am Wasser.',
-    horden: [{ spieler: 0, x: 46, y: 46, d: 1, anzahl: 18, alle: 40, ab: 40 }],
-    noetig: [13],
-    vorrat: [{ tunnel: 1, haft: 1, steg: 2, wurzel: 1, puff: 1, feder: 1, schirm: 1 }],
-    ziele: [[60, 204]], wasser: [pfuetze(440, 478, 84)],
-    schalter: [{ spieler: 0, x: 346, y: 36, tor: [330, 44, 8, 40] }],
+    modus: 0, kennung: 'A10', welt: 3, saat: 29, name: 'Großer Umzug', schwer: 'sehr schwer', tipp: 'Drei Etagen, zehn Handgriffe. Plant in der Pause.',
+    horden: [{ spieler: 0, x: 46, y: 46, d: 1, anzahl: 18, alle: 40, ab: 40 }], noetig: [14],
+    vorrat: [{ tunnel: 2, steg: 3, wurzel: 2, wuehl: 1, puff: 1, feder: 1 }], ziele: [[56, 204]], wasser: [pfuetze(230, 268, 84), pfuetze(270, 308, 146)],
     gelaende(b) {
-      b.huelle(6, 204);
-      b.kasten(STEIN, 14, 84, 560, 104); b.zotteln(STEIN, 200, 558, 104, 5); b.kasten(ERDE, 150, 12, 172, 84);
-      b.kasten(STEIN, 330, 36, 362, 44); b.kasten(TOR, 330, 44, 338, 84); b.becken(440, 478, 84);
-      b.kasten(STEIN, 300, 146, 626, 162); b.zotteln(STEIN, 302, 624, 162, 6);
-      b.kasten(STEIN, 150, 160, 166, 204);
+      b.huelle(6, 204); b.kasten(STEIN, 14, 84, 560, 104); b.kasten(ERDE, 168, 84, 226, 88); b.becken(230, 268, 84); b.kasten(ERDE, 140, 12, 160, 84);
+      b.kasten(STEIN, 200, 146, 626, 166); b.becken(270, 308, 146); b.kasten(ERDE, 400, 104, 424, 134); b.kasten(STEIN, 400, 134, 424, 146); b.kasten(STEIN, 130, 160, 146, 204);
     },
   },
   {
-    modus: 1, kennung: 'b1', welt: 1, saat: 30, name: 'Gute Nachbarn', schwer: 'leicht',
-    tipp: 'Bernstein gräbt, Eis baut. Keiner kommt ohne den anderen weiter.',
-    horden: [{ spieler: 0, x: 40, y: 100, d: 1, anzahl: 8, alle: 45, ab: 40 }, { spieler: 1, x: 96, y: 100, d: 1, anzahl: 8, alle: 45, ab: 62 }],
-    noetig: [6, 6], eigene: true,
-    vorrat: [{ tunnel: 1, wuehl: 2 }, { steg: 2 }],
-    ziele: [[592, 196]], wasser: [],
+    modus: 1, kennung: 'B1', welt: 1, saat: 51, name: 'Dachstuhl', schwer: 'mittel', tipp: 'Ein Steg allein ist zu kurz. Baut euch entgegen, bis sich beide Stege treffen.', eigene: true,
+    horden: [{ spieler: 0, x: 46, y: 90, d: 1, anzahl: 9, alle: 40, ab: 40 }, { spieler: 1, x: 594, y: 90, d: -1, anzahl: 9, alle: 40, ab: 40 }], noetig: [8, 8],
+    vorrat: [{ steg: 1, wurzel: 1, wuehl: 1 }, { steg: 1, wurzel: 1, puff: 1 }], ziele: [[606, 150, 0], [34, 150, 1]], wasser: [[280, 222, 80, 14]],
     gelaende(b) {
-      b.huelle(12, 196);
-      b.kasten(STEIN, 14, 150, 380, 240); b.kasten(ERDE, 200, 12, 222, 150);
-      b.kasten(ERDE, 380, 136, 540, 150); b.zotteln(ERDE, 382, 538, 150, 5); b.kasten(STEIN, 540, 12, 548, 150);
+      b.huelle(12, 236); b.kasten(STEIN, 14, 150, 280, 236); b.kasten(STEIN, 360, 150, 626, 236); b.kasten(ERDE, 120, 150, 272, 155); b.kasten(ERDE, 368, 150, 520, 155);
     },
   },
   {
-    modus: 1, kennung: 'b2', welt: 4, saat: 31, name: 'Austauschschüler', schwer: 'leicht',
-    tipp: 'Jede Farbe schickt einen Kletterer über den Turm. Drüben öffnet er den Gastgebern das Tor.',
-    horden: [{ spieler: 0, x: 170, y: 140, d: 1, anzahl: 8, alle: 45, ab: 40 }, { spieler: 1, x: 470, y: 140, d: -1, anzahl: 8, alle: 45, ab: 40 }],
-    noetig: [7, 7], eigene: true,
-    vorrat: [{ haft: 1, schirm: 1, tunnel: 1 }, { haft: 1, schirm: 1, tunnel: 1 }],
-    ziele: [[52, 200], [588, 200]], wasser: [],
-    schalter: [{ spieler: 0, x: 420, y: 200, tor: [532, 120, 8, 80] }, { spieler: 1, x: 220, y: 200, tor: [100, 120, 8, 80] }],
+    modus: 1, kennung: 'B4', welt: 3, saat: 54, name: 'Schacht und Stollen', schwer: 'mittel', tipp: 'Wer als Letzter in der Reihe geht, hat beim Bauen niemanden im Nacken.', eigene: true,
+    horden: [{ spieler: 0, x: 60, y: 70, d: 1, anzahl: 8, alle: 40, ab: 40 }, { spieler: 1, x: 420, y: 130, d: -1, anzahl: 8, alle: 40, ab: 40 }], noetig: [7, 7],
+    vorrat: [{ wuehl: 1, feder: 1 }, { tunnel: 1, steg: 1, schirm: 1 }], ziele: [[572, 190, 0], [610, 190, 1]], wasser: [pfuetze(473, 487, 190)],
     gelaende(b) {
-      b.huelle(12, 200);
-      b.kasten(STEIN, 290, 90, 350, 200);
-      b.kasten(STEIN, 100, 12, 108, 120); b.kasten(TOR, 100, 120, 108, 200); b.kasten(ERDE, 118, 12, 138, 200);
-      b.kasten(STEIN, 532, 12, 540, 120); b.kasten(TOR, 532, 120, 540, 200); b.kasten(ERDE, 502, 12, 522, 200);
+      b.huelle(8, 190); b.kasten(STEIN, 14, 126, 340, 190); b.kasten(ERDE, 190, 126, 230, 190); b.kasten(ERDE, 190, 170, 340, 190); b.kasten(STEIN, 320, 12, 340, 126);
+      b.becken(473, 487, 190); b.kasten(STEIN, 470, 184, 473, 190); b.kasten(STEIN, 487, 184, 490, 190); b.kasten(STEIN, 540, 160, 548, 190);
     },
   },
   {
-    modus: 1, kennung: 'b3', welt: 1, saat: 32, name: 'Staffellauf', schwer: 'leicht',
-    tipp: 'Oben Bernstein, unten Eis. Jeder Kristall öffnet dem anderen den nächsten Abschnitt.',
-    horden: [{ spieler: 0, x: 40, y: 50, d: 1, anzahl: 8, alle: 45, ab: 40 }, { spieler: 1, x: 40, y: 156, d: 1, anzahl: 8, alle: 45, ab: 40 }],
-    noetig: [7, 7], eigene: true,
-    vorrat: [{ tunnel: 2 }, { steg: 2 }],
-    ziele: [[572, 100], [572, 192]], wasser: [],
-    schalter: [{ spieler: 0, x: 200, y: 100, tor: [220, 114, 8, 92] }, { spieler: 1, x: 400, y: 192, tor: [300, 12, 8, 88] }, { spieler: 0, x: 470, y: 100, tor: [480, 114, 8, 78] }],
+    modus: 1, kennung: 'B2', welt: 0, saat: 52, name: 'Karawane', schwer: 'knifflig', tipp: 'Bernstein und Eis laufen abwechselnd. Achtet darauf, wer gerade vorn ist.', eigene: true,
+    horden: [{ spieler: 0, x: 46, y: 90, d: 1, anzahl: 8, alle: 80, ab: 40 }, { spieler: 1, x: 46, y: 90, d: 1, anzahl: 8, alle: 80, ab: 80 }], noetig: [8, 7],
+    vorrat: [{ steg: 1, wuehl: 1 }, { tunnel: 1, wurzel: 1, feder: 1 }], ziele: [[560, 150, 0], [600, 150, 1]], wasser: [pfuetze(333, 347, 150)],
     gelaende(b) {
-      b.huelle(12, 206);
-      b.kasten(STEIN, 14, 100, 626, 114); b.zotteln(STEIN, 16, 624, 114, 6);
-      b.kasten(ERDE, 120, 12, 140, 100); b.kasten(TOR, 300, 12, 308, 100); b.kasten(ERDE, 400, 12, 420, 100);
-      b.kasten(STEIN, 320, 192, 626, 240); b.kasten(TOR, 220, 114, 228, 206); b.kasten(TOR, 480, 114, 488, 192);
+      b.huelle(10, 150); b.becken(333, 347, 150); b.kasten(ERDE, 215, 150, 300, 155); b.kasten(STEIN, 330, 144, 333, 150); b.kasten(STEIN, 347, 144, 350, 150);
+      b.kasten(ERDE, 180, 12, 200, 150); b.kasten(STEIN, 470, 120, 478, 150);
     },
   },
   {
-    modus: 1, kennung: 'b4', welt: 3, saat: 33, name: 'Zwillingstürme', schwer: 'mittel',
-    tipp: 'Der Weg nach unten wechselt zweimal den Turm. Weiche Fenster gibt es in jedem Stockwerk.',
-    horden: [{ spieler: 0, x: 60, y: 40, d: 1, anzahl: 8, alle: 45, ab: 40 }, { spieler: 1, x: 570, y: 40, d: -1, anzahl: 8, alle: 45, ab: 40 }],
-    noetig: [7, 7], eigene: true,
-    vorrat: [{ wuehl: 2 }, { tunnel: 2 }],
-    ziele: [[580, 204]], wasser: [],
+    modus: 1, kennung: 'B3', welt: 2, saat: 53, name: 'Das Kissen', schwer: 'knifflig', tipp: 'Bernstein fällt zu tief, aber Eis kann ein Polster bauen. Dafür braucht Eis später einen Bohrer.', eigene: true,
+    horden: [{ spieler: 0, x: 46, y: 44, d: 1, anzahl: 8, alle: 40, ab: 40 }, { spieler: 1, x: 590, y: 112, d: -1, anzahl: 8, alle: 40, ab: 40 }], noetig: [8, 7],
+    vorrat: [{ wurzel: 1, wuehl: 1, tunnel: 1 }, { steg: 1, wurzel: 1, puff: 1 }], ziele: [[606, 170, 0], [50, 170, 1]], wasser: [],
     gelaende(b) {
-      b.huelle(12, 204);
-      b.kasten(STEIN, 306, 12, 334, 240); b.kasten(ERDE, 306, 62, 334, 84); b.kasten(ERDE, 306, 124, 334, 146);
-      b.kasten(ERDE, 14, 84, 306, 98); b.zotteln(ERDE, 16, 304, 98, 5); b.kasten(STEIN, 334, 84, 626, 98);
-      b.kasten(STEIN, 14, 146, 306, 240); b.kasten(ERDE, 334, 146, 520, 160); b.zotteln(ERDE, 336, 518, 160, 4); b.kasten(STEIN, 520, 98, 528, 160);
+      b.huelle(10, 170); b.kasten(STEIN, 14, 98, 330, 112); b.kasten(ERDE, 120, 98, 300, 103); b.kasten(ERDE, 230, 112, 250, 170);
     },
   },
   {
-    modus: 1, kennung: 'b5', welt: 5, saat: 34, name: 'Hand in Hand', schwer: 'mittel',
-    tipp: 'Eis baut an der Pfütze, Bernstein hält die Menge zurück. In dieser Reihenfolge.',
-    horden: [{ spieler: 0, x: 40, y: 110, d: 1, anzahl: 8, alle: 45, ab: 40 }, { spieler: 1, x: 92, y: 110, d: 1, anzahl: 8, alle: 45, ab: 62 }],
-    noetig: [6, 6], eigene: true,
-    vorrat: [{ tunnel: 1, wurzel: 1, puff: 1 }, { steg: 3 }],
-    ziele: [[570, 146]], wasser: [pfuetze(420, 456, 146)],
+    modus: 1, kennung: 'B5', welt: 5, saat: 55, name: 'Vorhut zu zweit', schwer: 'knifflig', tipp: 'Zwei Vorläufer räumen den Weg für alle. Der Kristall ganz am Ende öffnet beide Gitter.', eigene: true,
+    horden: [{ spieler: 0, x: 40, y: 30, d: 1, anzahl: 7, alle: 40, ab: 40 }, { spieler: 1, x: 40, y: 84, d: 1, anzahl: 7, alle: 40, ab: 40 }], noetig: [7, 6],
+    vorrat: [{ steg: 1, wuehl: 1 }, { tunnel: 2, feder: 1 }], ziele: [[568, 186, 0], [608, 186, 1]], wasser: [pfuetze(233, 247, 110)],
+    schalter: [{ x: 138, y: 60, tor: [112, 12, 8, 48], zu: true }, { x: 138, y: 110, tor: [112, 68, 8, 42], zu: true }, { x: 480, y: 186, tor: [112, 12, 8, 98] }],
     gelaende(b) {
-      b.huelle(14, 160);
-      b.kasten(ERDE, 170, 12, 190, 160); b.kasten(STEIN, 300, 146, 626, 240);
-      b.becken(420, 456, 146);
+      b.huelle(6, 186); b.kasten(STEIN, 14, 60, 150, 68); b.kasten(STEIN, 14, 110, 430, 186); b.kasten(ERDE, 320, 110, 430, 132); b.kasten(STEIN, 396, 110, 430, 120); b.becken(233, 247, 110);
+      b.kasten(STEIN, 230, 104, 233, 110); b.kasten(STEIN, 247, 104, 250, 110); b.kasten(ERDE, 300, 12, 320, 110); b.kasten(STEIN, 426, 104, 430, 110); b.kasten(STEIN, 530, 156, 538, 186);
     },
   },
   {
-    modus: 1, kennung: 'b6', welt: 4, saat: 35, name: 'Räuberleiter', schwer: 'mittel',
-    tipp: 'Jede Farbe opfert einen Federhut für alle. Am Tor muss ein Eis-Kletterer ran.',
-    horden: [{ spieler: 0, x: 40, y: 140, d: 1, anzahl: 8, alle: 45, ab: 40 }, { spieler: 1, x: 92, y: 140, d: 1, anzahl: 8, alle: 45, ab: 62 }],
-    noetig: [6, 6], eigene: true,
-    vorrat: [{ feder: 1 }, { feder: 1, haft: 1, schirm: 1 }],
-    ziele: [[586, 190]], wasser: [],
-    schalter: [{ spieler: 1, x: 516, y: 60, tor: [500, 140, 8, 50] }],
+    modus: 1, kennung: 'BK', welt: 0, saat: 60, name: 'Zwei Kammern', schwer: 'schwer', tipp: 'Beide Kammern öffnen sich erst, wenn beide Kristalle leuchten. Jede Horde kommt nur an einen davon.', eigene: true,
+    horden: [{ spieler: 0, x: 185, y: 60, d: 1, anzahl: 8, alle: 40, ab: 40 }, { spieler: 1, x: 455, y: 60, d: -1, anzahl: 8, alle: 40, ab: 40 }], noetig: [6, 7],
+    vorrat: [{ haft: 1, tunnel: 2, feder: 1 }, { haft: 1, schirm: 1, feder: 1 }], ziele: [[606, 172, 0], [34, 172, 1]], wasser: [],
+    schalter: [{ x: 376, y: 172, tor: [130, 110, 380, 6] }, { x: 34, y: 110, tor: [130, 110, 380, 6] }],
     gelaende(b) {
-      b.huelle(14, 190);
-      b.kasten(STEIN, 200, 146, 214, 190); b.kasten(STEIN, 380, 146, 394, 190);
-      b.kasten(STEIN, 500, 60, 530, 140); b.zotteln(STEIN, 510, 528, 140, 5); b.kasten(TOR, 500, 140, 508, 190);
+      b.huelle(8, 172); for (const x of [120, 240, 390, 510]) b.kasten(STEIN, x, 74, x + 10, 118); b.kasten(TOR, 130, 110, 240, 116); b.kasten(TOR, 400, 110, 510, 116);
+      b.kasten(STEIN, 14, 110, 120, 118); b.kasten(STEIN, 520, 110, 626, 118); b.kasten(ERDE, 60, 12, 76, 110); b.kasten(STEIN, 14, 94, 28, 100); b.kasten(ERDE, 312, 90, 330, 172); b.kasten(STEIN, 290, 82, 352, 90); for (let i = 0; i < 26; i++) { const k = 78 - (i * 3 >> 1); b.kasten(STEIN, k, 146 + i, 80, 147 + i); b.kasten(STEIN, 560, 146 + i, 640 - k, 147 + i); }
     },
   },
   {
-    modus: 1, kennung: 'b7', welt: 1, saat: 36, name: 'Gegenverkehr', schwer: 'knifflig',
-    tipp: 'Jede Farbe hat ihren eigenen Mutterpilz, und beide stehen auf der falschen Seite.',
-    horden: [{ spieler: 0, x: 112, y: 60, d: 1, anzahl: 8, alle: 45, ab: 40 }, { spieler: 1, x: 528, y: 60, d: -1, anzahl: 8, alle: 45, ab: 40 }],
-    noetig: [6, 6], eigene: true,
-    vorrat: [{ steg: 2, wurzel: 1, puff: 1 }, { steg: 2, wurzel: 1, puff: 1 }],
-    ziele: [[590, 110, 0], [50, 110, 1]], wasser: [[14, 222, 612, 14]],
+    modus: 1, kennung: 'B6', welt: 1, saat: 56, name: 'Auf und ab', schwer: 'schwer', tipp: 'Derselbe Steg hilft Eis hinunter und Bernstein hinauf, nur nicht gleichzeitig.', eigene: true,
+    horden: [{ spieler: 0, x: 46, y: 116, d: 1, anzahl: 8, alle: 40, ab: 40 }, { spieler: 1, x: 46, y: 46, d: 1, anzahl: 8, alle: 40, ab: 40 }], noetig: [7, 7],
+    vorrat: [{ steg: 1, feder: 1, tunnel: 1 }, { tunnel: 2 }], ziele: [[600, 90, 0], [600, 156, 1]], wasser: [],
     gelaende(b) {
-      b.huelle(12, 236);
-      b.kasten(ERDE, 14, 110, 200, 134); b.zotteln(ERDE, 16, 198, 134, 9); b.kasten(ERDE, 440, 110, 626, 134); b.zotteln(ERDE, 442, 624, 134, 9);
-      b.kasten(STEIN, 240, 94, 400, 130); b.kasten(ERDE, 256, 130, 384, 150); b.zotteln(ERDE, 258, 382, 150, 10);
+      b.huelle(8, 156); b.kasten(STEIN, 14, 90, 626, 102); b.kasten(LUFT, 300, 90, 350, 102); b.kasten(ERDE, 150, 12, 170, 90); b.kasten(ERDE, 450, 12, 462, 90); b.kasten(ERDE, 450, 102, 470, 156);
     },
   },
   {
-    modus: 1, kennung: 1, welt: 1, saat: 1, name: 'Zwei Züge', schwer: 'knifflig',
-    tipp: 'Dein Kristall liegt auf der Seite des anderen und öffnet dessen Tor. Schickt je eine Funzel als Boten hinüber. Wurzler halten beide Farben auf.',
-    horden: [
-      { spieler: 0, x: 118, y: 40, d: 1, anzahl: 10, alle: 45, ab: 40 },
-      { spieler: 1, x: 521, y: 40, d: -1, anzahl: 10, alle: 45, ab: 40 },
-    ],
-    noetig: [7, 7], eigene: true,
-    vorrat: [{ steg: 2, wurzel: 1, tunnel: 1, puff: 1 }, { steg: 2, wurzel: 1, wuehl: 1, puff: 1 }],
-    ziele: [[320, 206]],
-    wasser: [],
-    // Bernstein-Kristall liegt rechts und öffnet das rechte Tor (für Eis); Eis-Kristall links öffnet das linke.
-    schalter: [
-      { spieler: 0, x: 489, y: 84, tor: [352, 140, 8, 66] },
-      { spieler: 1, x: 150, y: 84, tor: [280, 140, 8, 66] },
-    ],
+    modus: 1, kennung: 'B7', welt: 4, saat: 57, name: 'Überholspur', schwer: 'schwer', tipp: 'Bernstein wartet in der Grube, Eis muss darüber hinweg. Wo haltet ihr Eis auf, ohne dass es hineinfällt?', eigene: true,
+    horden: [{ spieler: 0, x: 46, y: 60, d: 1, anzahl: 8, alle: 40, ab: 40 }, { spieler: 1, x: 46, y: 60, d: 1, anzahl: 8, alle: 40, ab: 520 }], noetig: [8, 6],
+    vorrat: [{ wuehl: 1, tunnel: 2 }, { feder: 1, steg: 1, wurzel: 1, puff: 1 }], ziele: [[600, 180, 0], [600, 110, 1]], wasser: [],
+    schalter: [{ spieler: 1, x: 560, y: 110, tor: [540, 122, 8, 58] }],
     gelaende(b) {
-      b.kasten(STEIN, 0, 0, 640, 12); b.zotteln(STEIN, 14, 626, 12, 10);
-      b.kasten(STEIN, 0, 0, 14, 240); b.kasten(STEIN, 626, 0, 640, 240);
-      b.kasten(STEIN, 0, 206, 640, 240);
-      // links: Absatz mit Erdwand, dahinter Schacht mit Zwischenboden
-      b.kasten(ERDE, 44, 84, 198, 122); b.kasten(ERDE, 74, 122, 194, 140); b.zotteln(ERDE, 80, 190, 140, 8);
-      b.kasten(ERDE, 62, 12, 82, 84);
-      b.kasten(STEIN, 14, 146, 50, 158); b.zotteln(STEIN, 16, 48, 158, 6);
-      // rechts: dicker Absatz zum Hindurchwühlen
-      b.kasten(ERDE, 441, 84, 626, 118); b.zotteln(ERDE, 446, 626, 118, 6);
-      b.kasten(STEIN, 472, 146, 608, 156); b.zotteln(STEIN, 474, 606, 156, 6);
-      // Mitte
-      b.kasten(STEIN, 243, 68, 397, 100); b.kasten(ERDE, 250, 100, 390, 132); b.kasten(STEIN, 262, 132, 378, 140);
-      b.zotteln(STEIN, 290, 350, 140, 9);
-      b.kasten(TOR, 280, 140, 288, 206); b.kasten(TOR, 352, 140, 360, 206);
+      b.huelle(8, 180); b.kasten(STEIN, 14, 110, 300, 180); b.kasten(ERDE, 14, 110, 300, 132); b.kasten(STEIN, 224, 110, 300, 120); b.kasten(STEIN, 342, 110, 626, 122); b.kasten(ERDE, 440, 122, 460, 180); b.kasten(TOR, 540, 122, 548, 180);
     },
   },
   {
-    modus: 1, kennung: 'b9', welt: 5, saat: 38, name: 'Blinde Passagiere', schwer: 'schwer',
-    tipp: 'Eis sitzt fest. Befreit es, aber einer muss noch einmal zurück an den Anfang klettern.',
-    horden: [{ spieler: 0, x: 100, y: 140, d: 1, anzahl: 8, alle: 45, ab: 40 }, { spieler: 1, x: 240, y: 140, d: 1, anzahl: 8, alle: 45, ab: 40 }],
-    noetig: [6, 6], eigene: true,
-    vorrat: [{ tunnel: 2, wurzel: 1, puff: 1 }, { steg: 3, haft: 1, schirm: 1 }],
-    ziele: [[594, 176]], wasser: [pfuetze(510, 546, 176)],
-    schalter: [{ spieler: 1, x: 38, y: 110, tor: [376, 130, 8, 60] }],
+    modus: 1, kennung: 'B9', welt: 3, saat: 59, name: 'Zwei Züge', schwer: 'schwer', tipp: 'Die Stolperwurzel reagiert nur auf Eis. Berührt eine Eisfunzel sie, ist der Weg versperrt.', eigene: true,
+    horden: [{ spieler: 0, x: 46, y: 32, d: 1, anzahl: 9, alle: 80, ab: 40 }, { spieler: 1, x: 46, y: 32, d: 1, anzahl: 9, alle: 80, ab: 80 }], noetig: [8, 7],
+    vorrat: [{ steg: 3, wuehl: 1 }, { tunnel: 1, wurzel: 1, feder: 1 }], ziele: [[560, 200, 0], [600, 200, 1]], wasser: [pfuetze(120, 158, 76)],
+    schalter: [{ spieler: 1, x: 290, y: 76, tor: [440, 12, 8, 64], zu: true }],
     gelaende(b) {
-      b.huelle(14, 190);
-      b.kasten(STEIN, 14, 110, 60, 190); b.kasten(ERDE, 150, 12, 168, 190); b.kasten(ERDE, 320, 12, 338, 190);
-      b.kasten(STEIN, 376, 12, 384, 130); b.kasten(TOR, 376, 130, 384, 190);
-      b.kasten(STEIN, 450, 176, 626, 240); b.becken(510, 546, 176);
+      b.huelle(5, 200); b.kasten(STEIN, 14, 76, 540, 92); b.kasten(ERDE, 56, 76, 118, 81); b.becken(120, 158, 76);
+      b.kasten(STEIN, 110, 138, 626, 154); b.kasten(LUFT, 220, 146, 330, 154); b.kasten(ERDE, 330, 92, 352, 126); b.kasten(STEIN, 330, 126, 352, 138); b.kasten(STEIN, 300, 174, 308, 200);
     },
   },
   {
-    modus: 1, kennung: 'b10', welt: 3, saat: 18, name: 'Das große Treffen', schwer: 'sehr schwer',
-    tipp: 'Alle müssen auf die andere Seite. Euer Weg nach Hause wird dort gebaut, wo ihr nicht seid.',
-    horden: [{ spieler: 0, x: 126, y: 100, d: 1, anzahl: 10, alle: 45, ab: 40 }, { spieler: 1, x: 514, y: 100, d: -1, anzahl: 10, alle: 45, ab: 40 }],
-    noetig: [7, 7], eigene: true,
-    vorrat: [{ steg: 2, wurzel: 1, puff: 1, feder: 1, tunnel: 1 }, { steg: 2, wurzel: 1, puff: 1, feder: 1, tunnel: 1 }],
-    ziele: [[594, 150, 0], [46, 150, 1]], wasser: [[14, 222, 612, 14]],
+    modus: 1, kennung: 'B10', welt: 2, saat: 58, name: 'Luftbrücke', schwer: 'sehr schwer', tipp: 'Jede Horde braucht die andere, und das gleich mehrmals. Plant in der Pause.', eigene: true,
+    horden: [{ spieler: 0, x: 40, y: 48, d: 1, anzahl: 8, alle: 40, ab: 40 }, { spieler: 1, x: 594, y: 112, d: -1, anzahl: 8, alle: 40, ab: 130 }], noetig: [7, 7],
+    vorrat: [{ schirm: 1, steg: 1, wurzel: 1, wuehl: 1, feder: 1 }, { steg: 2, wurzel: 1, puff: 1 }], ziele: [[606, 170, 0], [34, 170, 1]], wasser: [[290, 226, 80, 10]],
     gelaende(b) {
-      b.huelle(8, 236);
-      b.kasten(ERDE, 14, 150, 190, 174); b.zotteln(ERDE, 16, 188, 174, 8); b.kasten(ERDE, 450, 150, 626, 174); b.zotteln(ERDE, 452, 624, 174, 8);
-      b.kasten(ERDE, 84, 12, 100, 150); b.kasten(ERDE, 540, 12, 556, 150);
-      b.kasten(STEIN, 230, 134, 410, 170); b.zotteln(STEIN, 232, 408, 170, 9); b.kasten(STEIN, 312, 90, 328, 134);
+      b.huelle(10, 236); b.kasten(STEIN, 14, 170, 290, 236); b.kasten(STEIN, 370, 170, 626, 236); b.kasten(STEIN, 14, 98, 170, 112); b.kasten(ERDE, 40, 98, 160, 103); b.kasten(STEIN, 88, 142, 96, 170);
     },
   },
   {
-    modus: 2, kennung: 'c1', welt: 2, saat: 31, name: 'Arbeitsteilung', schwer: 'leicht',
-    tipp: 'Diesmal geht es nach links. Einer räumt den Weg frei, der andere baut ihn.',
-    horden: [{ spieler: 0, x: 590, y: 120, d: -1, anzahl: 12, alle: 40, ab: 40 }],
-    noetig: [11],
-    vorrat: [{ tunnel: 2 }, { steg: 2 }],
-    ziele: [[80, 156]], wasser: [],
+    modus: 2, kennung: 'C1', welt: 1, saat: 41, name: 'Wurzelwerk', schwer: 'mittel', tipp: 'Wer neben einem Wurzler gräbt, befreit ihn.',
+    horden: [{ spieler: 0, x: 46, y: 50, d: 1, anzahl: 16, alle: 30, ab: 40 }], noetig: [15],
+    vorrat: [{ wuehl: 2, steg: 1 }, { tunnel: 1, wurzel: 1 }], ziele: [[330, 160]], wasser: [pfuetze(240, 280, 160)],
     gelaende(b) {
-      b.huelle(14, 170);
-      b.kasten(ERDE, 460, 12, 482, 170); b.kasten(STEIN, 14, 156, 330, 240); b.kasten(ERDE, 180, 12, 202, 156);
+      b.huelle(10, 160); b.becken(240, 280, 160); b.kasten(STEIN, 14, 100, 240, 124); b.kasten(ERDE, 140, 100, 238, 105);
+      b.kasten(STEIN, 280, 100, 420, 112); b.kasten(ERDE, 420, 100, 626, 112); b.kasten(ERDE, 340, 12, 362, 100);
     },
   },
   {
-    modus: 2, kennung: 'c2', welt: 4, saat: 32, name: 'Fahrstuhl', schwer: 'leicht',
-    tipp: 'Zwei Etagen hoch, und keine Treppe weit und breit.',
-    horden: [{ spieler: 0, x: 46, y: 150, d: 1, anzahl: 12, alle: 40, ab: 40 }],
-    noetig: [9],
-    vorrat: [{ tunnel: 1 }, { feder: 2 }],
-    ziele: [[570, 100]], wasser: [],
+    modus: 2, kennung: 'C2', welt: 2, saat: 42, name: 'Turmsprung', schwer: 'mittel', tipp: 'Der Federhut wirft höher, wenn er höher steht.',
+    horden: [{ spieler: 0, x: 46, y: 112, d: 1, anzahl: 16, alle: 25, ab: 40 }], noetig: [14],
+    vorrat: [{ wurzel: 1, feder: 1 }, { steg: 1, puff: 1, tunnel: 1 }], ziele: [[580, 104]], wasser: [[250, 222, 50, 14]],
     gelaende(b) {
-      b.huelle(8, 200);
-      b.kasten(STEIN, 230, 150, 626, 240); b.kasten(STEIN, 420, 100, 626, 240); b.kasten(ERDE, 300, 12, 318, 150);
+      b.huelle(12, 236); b.kasten(STEIN, 14, 170, 250, 236); b.kasten(STEIN, 300, 104, 626, 236); b.kasten(ERDE, 420, 12, 442, 104);
     },
   },
   {
-    modus: 2, kennung: 'c3', welt: 0, saat: 33, name: 'Wasserträger', schwer: 'mittel',
-    tipp: 'Zwei Pfützen, zwei Stege. Haltet die Menge beide Male rechtzeitig auf.',
-    horden: [{ spieler: 0, x: 46, y: 46, d: 1, anzahl: 12, alle: 40, ab: 40 }],
-    noetig: [8],
-    vorrat: [{ wurzel: 2, puff: 2 }, { steg: 3 }],
-    ziele: [[60, 204]], wasser: [pfuetze(330, 366, 84), pfuetze(330, 366, 146)],
+    modus: 2, kennung: 'C3', welt: 3, saat: 43, name: 'Abgeseilt', schwer: 'knifflig', tipp: 'Der Sturz aus der Kammer ist zu tief. Einer muss außen herum und von unten helfen.',
+    horden: [{ spieler: 0, x: 60, y: 62, d: 1, anzahl: 16, alle: 40, ab: 40 }], noetig: [15],
+    vorrat: [{ haft: 1, wuehl: 1 }, { schirm: 1, steg: 1, tunnel: 1 }], ziele: [[584, 188]], wasser: [],
     gelaende(b) {
-      b.huelle(8, 204);
-      b.kasten(STEIN, 14, 84, 560, 104); b.zotteln(STEIN, 16, 558, 104, 5); b.becken(330, 366, 84);
-      b.kasten(STEIN, 200, 146, 626, 166); b.zotteln(STEIN, 202, 624, 166, 6); b.becken(330, 366, 146);
+      b.huelle(10, 188); b.kasten(ERDE, 14, 114, 180, 122); b.kasten(STEIN, 180, 60, 200, 124);
+      b.kasten(ERDE, 330, 144, 350, 188); b.kasten(STEIN, 318, 136, 354, 144); b.kasten(STEIN, 318, 144, 324, 150); b.kasten(STEIN, 334, 12, 346, 136);
     },
   },
   {
-    modus: 2, kennung: 'c4', welt: 5, saat: 34, name: 'Maulwurf', schwer: 'mittel',
-    tipp: 'Auf den Hügel hinauf, dann mitten hindurch. Die Steinplatte im Inneren verrät, wie tief ihr graben müsst.',
-    horden: [{ spieler: 0, x: 36, y: 62, d: 1, anzahl: 12, alle: 40, ab: 40 }],
-    noetig: [10],
-    vorrat: [{ wuehl: 2, tunnel: 2 }, { steg: 3 }],
-    ziele: [[576, 204]], wasser: [],
+    modus: 2, kennung: 'C4', welt: 4, saat: 44, name: 'Kehrtwende', schwer: 'knifflig', tipp: 'Wer unten nach rechts läuft, landet im Wasser. Sorgt dafür, dass alle von der anderen Seite in das Loch fallen.',
+    horden: [{ spieler: 0, x: 46, y: 40, d: 1, anzahl: 16, alle: 40, ab: 40 }], noetig: [15],
+    vorrat: [{ steg: 1, feder: 1 }, { tunnel: 1, wuehl: 1 }], ziele: [[60, 150]], wasser: [[535, 222, 91, 14]],
     gelaende(b) {
-      b.huelle(8, 204);
-      b.kasten(STEIN, 14, 110, 158, 204); b.kasten(STEIN, 150, 84, 158, 204); b.kasten(ERDE, 158, 84, 510, 204);
-      b.kasten(STEIN, 250, 120, 400, 126); b.kasten(STEIN, 500, 12, 510, 84);
+      b.huelle(8, 236); b.kasten(STEIN, 14, 90, 626, 100); b.kasten(STEIN, 566, 12, 626, 90); b.kasten(ERDE, 470, 90, 530, 100); b.kasten(STEIN, 130, 78, 138, 90); b.kasten(ERDE, 330, 12, 350, 90); b.kasten(STEIN, 14, 150, 535, 236);
     },
   },
   {
-    modus: 2, kennung: 'c5', welt: 3, saat: 35, name: 'Allein im Dunkeln', schwer: 'mittel',
-    tipp: 'Nur einer kann vorausgehen. Der Kristall liegt tiefer, als er springen kann.',
-    horden: [{ spieler: 0, x: 46, y: 100, d: 1, anzahl: 12, alle: 40, ab: 40 }],
-    noetig: [11],
-    vorrat: [{ wuehl: 1, tunnel: 1 }, { haft: 1, schirm: 1 }],
-    ziele: [[572, 206]], wasser: [],
-    schalter: [{ spieler: 0, x: 410, y: 206, tor: [250, 110, 8, 40] }],
+    modus: 2, kennung: 'C5', welt: 0, saat: 45, name: 'Halbe Höhe', schwer: 'knifflig', tipp: 'Weder eine Grube noch ein Polster reicht allein.',
+    horden: [{ spieler: 0, x: 46, y: 30, d: 1, anzahl: 16, alle: 40, ab: 40 }], noetig: [15],
+    vorrat: [{ schirm: 1, tunnel: 1 }, { wuehl: 1, steg: 2 }], ziele: [[584, 176]], wasser: [],
     gelaende(b) {
-      b.huelle(8, 206);
-      b.kasten(STEIN, 14, 150, 300, 206); b.kasten(STEIN, 250, 60, 280, 110); b.kasten(TOR, 250, 110, 258, 150);
-      b.kasten(ERDE, 280, 150, 500, 164); b.zotteln(ERDE, 302, 448, 164, 4); b.kasten(ERDE, 450, 164, 470, 206);
+      b.huelle(8, 176); b.kasten(STEIN, 14, 80, 300, 176); b.kasten(ERDE, 14, 80, 300, 102); b.kasten(STEIN, 410, 166, 420, 176);
     },
   },
   {
-    modus: 2, kennung: 'c6', welt: 4, saat: 36, name: 'Sanfte Landung', schwer: 'knifflig',
-    tipp: 'Einer ist schon unten. Er kann dafür sorgen, dass der Sturz der anderen kürzer wird.',
-    horden: [{ spieler: 0, x: 46, y: 46, d: 1, anzahl: 11, alle: 40, ab: 40 }, { spieler: 0, x: 330, y: 120, d: 1, anzahl: 1, alle: 40, ab: 40 }],
-    noetig: [10],
-    vorrat: [{ tunnel: 1 }, { steg: 2, feder: 1 }],
-    ziele: [[582, 166]], wasser: [],
+    modus: 2, kennung: 'C6', welt: 5, saat: 46, name: 'Stolperwurzel', schwer: 'knifflig', tipp: 'Niemand darf die Stolperwurzel berühren, sonst fällt das Gitter. Darüber hinweg ist erlaubt.',
+    horden: [{ spieler: 0, x: 46, y: 50, d: 1, anzahl: 16, alle: 40, ab: 40 }], noetig: [15],
+    vorrat: [{ steg: 1, puff: 1 }, { wurzel: 1, tunnel: 1, wuehl: 1 }], ziele: [[560, 160]], wasser: [],
+    schalter: [{ x: 250, y: 100, tor: [390, 12, 8, 88], zu: true }],
     gelaende(b) {
-      b.huelle(8, 166);
-      b.kasten(STEIN, 14, 90, 200, 166); b.kasten(ERDE, 184, 12, 200, 90);
-      b.kasten(STEIN, 450, 122, 466, 166);
+      b.huelle(10, 160); b.kasten(STEIN, 14, 100, 430, 112); b.kasten(ERDE, 430, 100, 626, 112); b.kasten(ERDE, 330, 12, 350, 100);
     },
   },
   {
-    modus: 2, kennung: 'c7', welt: 5, saat: 37, name: 'Keiner bleibt zurück', schwer: 'knifflig',
-    tipp: 'Alle zehn müssen ankommen. Ein Wurzler steht nur so fest wie der Boden unter ihm.',
-    horden: [{ spieler: 0, x: 46, y: 100, d: 1, anzahl: 10, alle: 40, ab: 40 }],
-    noetig: [10],
-    vorrat: [{ wurzel: 1, wuehl: 1 }, { steg: 1 }],
-    ziele: [[540, 150]], wasser: [pfuetze(330, 368, 150)],
+    modus: 2, kennung: 'C7', welt: 2, saat: 47, name: 'Hoch hinaus', schwer: 'schwer', tipp: 'Stege lassen sich aneinanderhängen.',
+    horden: [{ spieler: 0, x: 40, y: 132, d: 1, anzahl: 16, alle: 40, ab: 40 }], noetig: [15],
+    vorrat: [{ steg: 2, wurzel: 1 }, { feder: 1, wuehl: 2 }], ziele: [[590, 172]], wasser: [[260, 226, 40, 10]],
     gelaende(b) {
-      b.huelle(14, 150);
-      b.kasten(ERDE, 170, 150, 280, 154); b.becken(330, 368, 150);
+      b.huelle(12, 236); b.kasten(STEIN, 14, 190, 260, 236); b.kasten(ERDE, 60, 190, 160, 195); b.kasten(STEIN, 300, 112, 626, 236); b.kasten(ERDE, 440, 112, 520, 130); b.kasten(LUFT, 420, 130, 612, 172);
     },
   },
   {
-    modus: 2, kennung: 'c8', welt: 0, saat: 38, name: 'Zwei Baustellen', schwer: 'knifflig',
-    tipp: 'Links und rechts ist gleichzeitig etwas los. Sprecht ab, wer wann gebraucht wird.',
-    horden: [{ spieler: 0, x: 40, y: 130, d: 1, anzahl: 7, alle: 40, ab: 40 }, { spieler: 0, x: 600, y: 130, d: -1, anzahl: 7, alle: 40, ab: 40 }],
-    noetig: [10],
-    vorrat: [{ tunnel: 2, wurzel: 1, puff: 1 }, { feder: 1, steg: 2 }],
-    ziele: [[340, 180]], wasser: [pfuetze(440, 476, 180)],
+    modus: 2, kennung: 'C8', welt: 4, saat: 48, name: 'Brückenschlag', schwer: 'schwer', tipp: 'Die Lücke ist zu breit für einen Steg. Baut von beiden Ufern aufeinander zu.',
+    horden: [{ spieler: 0, x: 60, y: 92, d: 1, anzahl: 16, alle: 40, ab: 40 }], noetig: [15],
+    vorrat: [{ schirm: 1, steg: 1, tunnel: 2 }, { haft: 1, steg: 1, wurzel: 1, wuehl: 1 }], ziele: [[600, 150]], wasser: [[250, 222, 80, 14]],
     gelaende(b) {
-      b.huelle(12, 180);
-      b.kasten(STEIN, 150, 136, 164, 180); b.kasten(ERDE, 236, 12, 254, 180);
-      b.kasten(ERDE, 530, 12, 548, 180); b.becken(440, 476, 180);
+      b.huelle(10, 236); b.kasten(STEIN, 14, 150, 250, 236); b.kasten(ERDE, 200, 150, 250, 155); b.kasten(STEIN, 330, 150, 626, 236);
+      b.kasten(STEIN, 180, 80, 430, 88); b.kasten(STEIN, 180, 80, 200, 136); b.kasten(ERDE, 180, 136, 200, 150); b.kasten(ERDE, 520, 12, 540, 150);
     },
   },
   {
-    modus: 2, kennung: 'c9', welt: 3, saat: 39, name: 'Generalprobe', schwer: 'schwer',
-    tipp: 'Alles, was ihr gelernt habt, auf drei Etagen. Danach seid ihr bereit fürs Nadelöhr.',
-    horden: [{ spieler: 0, x: 46, y: 46, d: 1, anzahl: 12, alle: 40, ab: 40 }],
-    noetig: [9],
-    vorrat: [{ tunnel: 1, wuehl: 1, wurzel: 1, puff: 1 }, { haft: 1, steg: 1, feder: 1 }],
-    ziele: [[60, 204]], wasser: [pfuetze(380, 416, 146)],
-    schalter: [{ spieler: 0, x: 346, y: 36, tor: [330, 44, 8, 40] }],
+    modus: 2, kennung: 'C9', welt: 3, saat: 49, name: 'Die Insel', schwer: 'sehr schwer', tipp: 'Die Insel ist zu klein zum Landen. Aber durch einen Steg kann man graben.',
+    horden: [{ spieler: 0, x: 46, y: 36, d: 1, anzahl: 18, alle: 40, ab: 40 }], noetig: [14],
+    vorrat: [{ tunnel: 1, wurzel: 2, wuehl: 1 }, { steg: 2, feder: 1, puff: 2 }], ziele: [[262, 222]], wasser: [pfuetze(380, 418, 136), [225, 228, 401, 12]],
     gelaende(b) {
-      b.huelle(6, 204);
-      b.kasten(STEIN, 14, 84, 626, 104); b.kasten(ERDE, 480, 84, 600, 104); b.zotteln(STEIN, 16, 478, 104, 5);
-      b.kasten(STEIN, 330, 36, 362, 44); b.kasten(TOR, 330, 44, 338, 84); b.kasten(ERDE, 420, 12, 440, 84);
-      b.kasten(STEIN, 200, 146, 626, 166); b.zotteln(STEIN, 202, 624, 166, 6); b.becken(380, 416, 146);
-      b.kasten(STEIN, 150, 160, 166, 204);
+      b.kasten(STEIN, 0, 0, 640, 12); b.zotteln(STEIN, 14, 240, 12, 7); b.zotteln(STEIN, 430, 626, 12, 9); b.kasten(STEIN, 0, 0, 14, 240); b.kasten(STEIN, 626, 0, 640, 240);
+      b.kasten(STEIN, 14, 76, 520, 88); b.kasten(ERDE, 130, 12, 152, 76); b.kasten(STEIN, 330, 46, 338, 76); b.kasten(STEIN, 120, 136, 626, 152); b.becken(380, 418, 136);
+      b.kasten(STEIN, 14, 192, 225, 240); b.kasten(STEIN, 250, 222, 272, 240);
     },
   },
   {
@@ -941,7 +787,7 @@ const LEVELS = [
     tipp: 'Es darf nur eine einzige Funzel zurückbleiben. Plant in der Pause, bevor der Erste losläuft.',
     horden: [{ spieler: 0, x: 40, y: 46, d: 1, anzahl: 10, alle: 40, ab: 40 }],
     noetig: [9],
-    vorrat: [{ wurzel: 1, wuehl: 2, tunnel: 3, puff: 1 }, { schirm: 1, haft: 1, steg: 2, feder: 1 }],
+    vorrat: [{ haft: 1, steg: 2, wurzel: 1, puff: 1 }, { schirm: 1, feder: 1, wuehl: 2, tunnel: 3 }],
     ziele: [[606, 214]],
     wasser: [[480, 224, 40, 16]],
     gelaende(b) {
@@ -960,12 +806,13 @@ const LEVELS = [
     },
   },
 ];
-MODI.forEach((m, k) => LEVELS.filter(l => l.modus === k).forEach((l, i) => { l.nummer = i + 1; }));
+LEVELS.forEach((l, i) => { l.nummer = LEVELS.slice(0, i + 1).filter(k => k.modus === l.modus).length; });
 
 // ===== Partie: alles, was beide Rechner gemeinsam wissen (Level, Pause, Abstimmungen, Simulation) =====
 const TAKT_MS = 40;        // 25 Takte pro Sekunde
 const VERLAUF_ALLE = 50;   // alle 2 Sekunden ein Schnappschuss zum Zurückspulen
 const VERLAUF_MAX = 120;
+const FRIST = 125;         // 5 Sekunden: So lange kann der Mitspieler eine Bitte ablehnen, danach gilt sie
 
 class Partie {
   constructor(allein) { this.allein = allein; this.nr = 0; this.neu(); }
@@ -974,17 +821,17 @@ class Partie {
     this.sim = new Sim(LEVELS[this.nr]);
     this.phase = 'vor';               // 'vor' Besprechung, 'spiel', 'ende'
     this.bereit = [0, 0]; this.pause = 0; this.tempo = 1;
-    this.stimmen = {}; this.verlauf = []; this.neuesLevel = true; this.nachrichten = [];
+    this.bitte = null; this.verlauf = []; this.neuesLevel = true; this.nachrichten = [];
   }
 
-  // Abstimmung: online müssen beide zustimmen, im Testmodus genügt einer
-  stimme(art, sp) {
-    const s = this.stimmen[art] = this.stimmen[art] || [0, 0];
-    s[sp] = s[sp] ? 0 : 1;
-    const ja = this.allein || (s[0] && s[1]);
-    if (ja) delete this.stimmen[art];
-    return ja;
+  // Neustart, Levelwahl und Abschluss mitten im Spiel sind online eine Bitte an den Mitspieler.
+  // Er kann zustimmen oder ablehnen. Antwortet er nicht, gilt sie nach der Frist: So bleibt nichts hängen.
+  bitten(art, sp) {
+    const b = this.bitte;
+    if (this.allein || (b && b[0] === art && b[1] !== sp)) return this.erfuelle(art);
+    if (!b || b[0] !== art) this.bitte = [art, sp, FRIST];
   }
+  erfuelle(art) { this.bitte = null; if (art === 'n') this.starten(); else if (art === 'u') this.neu(); else { this.phase = 'ende'; this.tempo = 1; } }
 
   starten() { const nr = this.nr; this.neu(); this.nr = nr; this.phase = 'spiel'; }
 
@@ -992,16 +839,20 @@ class Partie {
     const sim = this.sim;
     switch (b[0]) {
       case 'g': if (this.phase === 'spiel' && !sim.gib(b[1], b[2], sp)) this.nachrichten.push([sp, 'daneben']); break;
-      case 'p': if (this.phase === 'spiel') { this.pause ^= 1; this.nachrichten.push([sp, this.pause ? 'pause' : 'weiter']); } break;
-      case 't': if (this.phase === 'spiel') this.tempo = this.tempo === 1 ? 3 : 1; break;
+      // Pause, Tempo und Bereit nennen den gewünschten Zustand: Ein zweiter Klick aus Ungeduld nimmt ihn nicht zurück
+      case 'p': if (this.phase === 'spiel' && this.pause !== b[1]) { this.pause = b[1]; this.nachrichten.push([sp, this.pause ? 'pause' : 'weiter']); } break;
+      case 't': if (this.phase === 'spiel') this.tempo = b[1] ? 3 : 1; break;
       case 'z': this.zurueck(sp); break;
-      case 'n': if (this.phase === 'spiel' && this.stimme('neu', sp)) this.starten(); break;
-      case 'a': if (this.phase === 'spiel' && sim.geschafft() && this.stimme('ab', sp)) { this.phase = 'ende'; this.stimmen = {}; } break;
-      case 'b': if (this.phase === 'vor') { this.bereit[sp] ^= 1; if (this.allein || (this.bereit[0] && this.bereit[1])) this.starten(); } break;
+      case 'n': if (this.phase === 'spiel') this.bitten('n', sp); break;
+      case 'a': if (this.phase === 'spiel' && sim.geschafft()) this.bitten('a', sp); break;
+      case 'j': if (this.bitte && this.bitte[1] !== sp) this.erfuelle(this.bitte[0]); break;
+      case 'x': if (this.bitte) { if (this.bitte[1] !== sp) this.nachrichten.push([sp, 'abgelehnt']); this.bitte = null; } break;
+      case 'b': if (this.phase === 'vor') { this.bereit[sp] = b[1]; if (this.allein || (this.bereit[0] && this.bereit[1])) this.starten(); } break;
       case 'l': if (this.phase === 'vor' && LEVELS[b[1]] && b[1] !== this.nr) { this.nr = b[1]; this.neu(); } break;
-      case 'w': if (this.phase === 'ende' && this.stimme('weiter', sp)) { this.nr = (this.nr + 1) % LEVELS.length; this.neu(); } break;
-      case 'v': if (this.phase === 'ende' && this.stimme('nochmal', sp)) this.starten(); break;
-      case 'u': if (this.phase !== 'vor' && this.stimme('auswahl', sp)) this.neu(); break;
+      // Nach dem Level genügt ein Druck von einem der beiden
+      case 'w': if (this.phase === 'ende') { this.nr = (this.nr + 1) % LEVELS.length; this.neu(); } break;
+      case 'v': if (this.phase === 'ende') this.starten(); break;
+      case 'u': if (this.phase === 'ende') this.neu(); else if (this.phase === 'spiel') this.bitten('u', sp); break;
     }
   }
 
@@ -1010,13 +861,14 @@ class Partie {
     const ziel = this.sim.t - 100; // mindestens 4 Sekunden
     while (this.verlauf.length > 1 && this.verlauf[this.verlauf.length - 1].t > ziel) this.verlauf.pop();
     this.sim.laden(this.verlauf[this.verlauf.length - 1]);
-    this.phase = 'spiel'; this.pause = 1; this.tempo = 1; this.stimmen = {};
+    this.phase = 'spiel'; this.pause = 1; this.tempo = 1; this.bitte = null;
     this.nachrichten.push([sp, 'zurueck']);
   }
 
   takt(b0, b1) {
     for (const b of b0) this.befehl(0, b);
     for (const b of b1) this.befehl(1, b);
+    if (this.bitte && --this.bitte[2] <= 0) this.erfuelle(this.bitte[0]);
     if (this.phase !== 'spiel' || this.pause) return;
     for (let i = 0; i < this.tempo; i++) {
       if (this.sim.t % VERLAUF_ALLE === 0) {
@@ -1024,19 +876,19 @@ class Partie {
         if (!v.length || v[v.length - 1].t < this.sim.t) { v.push(this.sim.sichern()); if (v.length > VERLAUF_MAX) v.shift(); }
       }
       this.sim.schritt();
-      if (this.sim.vorbei()) { this.phase = 'ende'; this.tempo = 1; this.stimmen = {}; break; }
+      if (this.sim.vorbei()) { this.erfuelle('a'); break; }
     }
   }
 
   pruefsumme() {
     let h = this.sim.pruefsumme();
-    for (const v of [this.nr, this.phase.length, this.pause, this.tempo, this.bereit[0], this.bereit[1], this.verlauf.length]) h = Math.imul(h ^ v, 0x01000193) ^ (h >>> 13);
+    for (const v of [this.nr, this.phase.length, this.pause, this.tempo, this.bereit[0], this.bereit[1], this.verlauf.length, this.bitte ? this.bitte[2] + 200 * this.bitte[1] + 1000 * this.bitte[0].charCodeAt(0) : 0]) h = Math.imul(h ^ v, 0x01000193) ^ (h >>> 13);
     return h | 0;
   }
-  sichern() { return { nr: this.nr, ph: this.phase, b: this.bereit.slice(), p: this.pause, te: this.tempo, st: JSON.parse(JSON.stringify(this.stimmen)), s: this.sim.sichern() }; }
+  sichern() { return { nr: this.nr, ph: this.phase, b: this.bereit.slice(), p: this.pause, te: this.tempo, bi: this.bitte && this.bitte.slice(), s: this.sim.sichern() }; }
   laden(k) {
     this.nr = k.nr; this.neu(); this.phase = k.ph; this.bereit = k.b.slice(); this.pause = k.p; this.tempo = k.te;
-    this.stimmen = JSON.parse(JSON.stringify(k.st)); this.sim.laden(k.s); this.verlauf = k.ph === 'vor' ? [] : [this.sim.sichern()];
+    this.bitte = k.bi && k.bi.slice(); this.sim.laden(k.s); this.verlauf = k.ph === 'vor' ? [] : [this.sim.sichern()];
   }
 }
 
@@ -1044,15 +896,16 @@ class Partie {
 const ganz = (x, a, b) => { if (!Number.isInteger(x) || x < a || x > b) throw new Error('ungültiger Wert vom Mitspieler'); return x; };
 const ganze = (l, n, a, b) => { if (!Array.isArray(l) || l.length !== n) throw new Error('ungültige Liste vom Mitspieler'); return l.map(x => ganz(x, a, b)); };
 function standPruefen(k) {
-  const nr = ganz(k.nr, 0, LEVELS.length - 1), L = LEVELS[nr], s = k.s, g = [], st = {};
+  const nr = ganz(k.nr, 0, LEVELS.length - 1), L = LEVELS[nr], s = k.s, g = [];
   if (!['vor', 'spiel', 'ende'].includes(k.ph) || !Array.isArray(s.g) || s.g.length % 3 || !Array.isArray(s.f) || s.f.length > L.horden.reduce((a, h) => a + h.anzahl, 0)) throw new Error('ungültiger Spielstand vom Mitspieler');
-  for (const a of ['neu', 'ab', 'weiter', 'nochmal', 'auswahl']) if (k.st[a]) st[a] = ganze(k.st[a], 2, 0, 1);
-  for (let j = 0; j < s.g.length; j += 3) { const i = ganz(s.g[j], 0, W * H - 1); g.push(i, ganz(s.g[j + 1], 1, W * H - i), ganz(s.g[j + 2], LUFT, STEG)); }
+  if (k.bi && !['n', 'u', 'a'].includes(k.bi[0])) throw new Error('ungültige Bitte vom Mitspieler');
+  const bi = k.bi ? [k.bi[0], ganz(k.bi[1], 0, 1), ganz(k.bi[2], 1, FRIST)] : null;
+  for (let j = 0; j < s.g.length; j += 3) { const i = ganz(s.g[j], 0, W * H - 1); g.push(i, ganz(s.g[j + 1], 1, W * H - i), ganz(s.g[j + 2], LUFT, TOR)); }
   const f = s.f.map(a => { const r = ganze(a, 14, -1e6, 1e6); ganz(r[0], 0, 1); ganz(r[3] * r[3], 1, 1); ganz(r[4], 0, Z.WEG); return r; });
   const v = L.vorrat.map((o, i) => Object.fromEntries(Object.keys(o).map(w => [w, ganz(s.v[i][w], 0, 99)])));
-  return { nr, ph: k.ph, b: ganze(k.b, 2, 0, 1), p: ganz(k.p, 0, 1), te: ganz(k.te, 1, 3), st, s: { t: ganz(s.t, 0, 1e8), g, f, sp: ganze(s.sp, L.horden.length, 0, 99), v, r: ganze(s.r, 2, 0, 99), l: ganze(s.l, 2, 0, 99), s: ganze(s.s, (L.schalter || []).length, 0, 1) } };
+  return { nr, ph: k.ph, b: ganze(k.b, 2, 0, 1), p: ganz(k.p, 0, 1), te: ganz(k.te, 1, 3), bi, s: { t: ganz(s.t, 0, 1e8), g, f, sp: ganze(s.sp, L.horden.length, 0, 99), v, r: ganze(s.r, 2, 0, 99), l: ganze(s.l, 2, 0, 99), s: ganze(s.s, (L.schalter || []).length, 0, 1) } };
 }
-const befehlOk = b => Array.isArray(b) && typeof b[0] === 'string' && b[0].length === 1 && (b[0] !== 'g' || (Number.isInteger(b[1]) && FAEHIG.includes(b[2]))) && (b[0] !== 'l' || Number.isInteger(b[1]));
+const befehlOk = b => Array.isArray(b) && typeof b[0] === 'string' && b[0].length === 1 && (b[0] !== 'g' || (Number.isInteger(b[1]) && FAEHIG.includes(b[2]))) && (b[0] !== 'l' || Number.isInteger(b[1])) && (!'pbt'.includes(b[0]) || b[1] === 0 || b[1] === 1);
 
 // ===== Gleichschritt =====
 // Jeder Takt läuft erst, wenn die Eingaben beider Spieler für genau diesen Takt vorliegen.
@@ -1118,7 +971,7 @@ class Gleichschritt {
 // Schlüssels und die Netzadressen. Ein STUN-Dienst verrät dem Browser seine öffentliche Adresse;
 // Spieldaten laufen darüber nicht.
 const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
-const CODE_KOPF = 'GLUEHW', CODE_VERSION = 2;
+const CODE_KOPF = 'GLUEHW', CODE_VERSION = 3;
 const ZEICHEN = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
 const Code = {
@@ -1202,7 +1055,7 @@ const VERMITTLER = [
   { url: 'wss://mqtt.eclipseprojects.io/mqtt' },
   { url: 'wss://public.cloud.shiftr.io', nutzer: 'public', wort: 'public' },
 ];
-const KURZ = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', KURZ_LAENGE = 12, FUNK_VERSION = 3; // ohne I, O, 0, 1
+const KURZ = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', KURZ_LAENGE = 12, FUNK_VERSION = 4; // ohne I, O, 0, 1
 const hexText = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
 const zufallHex = n => hexText(crypto.getRandomValues(new Uint8Array(n)));
 const utf8 = s => new TextEncoder().encode(s);
@@ -1746,7 +1599,7 @@ class Maler {
     else if (e.art === 'feder') zu(8, () => ({ x: e.x + r() * 10 - 5, y: e.y - 5, vx: r() - .5, vy: -r(), g: .03, t: 24, c: licht.S }));
     else if (e.art === 'gib') zu(8, i => ({ x: e.x, y: e.y - 8, vx: Math.cos(i * .785) * .9, vy: Math.sin(i * .785) * .9, g: 0, t: 16, c: '#fff6df', l: 1 }));
   }
-  hutfarbe(o) { return this.sim.level.eigene ? o : 2; }
+  hutfarbe(o) { return this.sim.level.eigene && o !== undefined ? o : 2; } // 2: gilt für beide
 
   // ----- Ein Bild -----
   zeichne(o) {
@@ -1765,7 +1618,7 @@ class Maler {
     b.drawImage(this.erde, 0, 0);
     for (const q of L.wasser || []) this.wasser(q, t, lampe);
     this.zierdeMalen(t, lampe, glueh);
-    (L.schalter || []).forEach((q, i) => this.kristall(q, sim.schalter[i], t, lampe, glueh));
+    (L.schalter || []).forEach((q, i) => q.zu ? this.stolperwurzel(q, sim.schalter[i], t, lampe, glueh) : this.kristall(q, sim.schalter[i], t, lampe, glueh));
     L.horden.forEach((h, i) => this.kapsel(h, sim, i, t, lampe, glueh));
     // Funzeln
     for (const f of sim.f) if (f.z !== Z.WEG) this.funzel(f, t, lampe, glueh);
@@ -1852,6 +1705,17 @@ class Maler {
     S(-4, 8, 1); S(4, 10, 2); S(0, 16, 3); const p = .85 + Math.sin(t * 2.4) * .15; lampe(x, y - 10, 64 * p, c.licht, .8); glueh(x, y - 11, 17 * p, c.licht, .4);
   }
 
+  stolperwurzel(q, an, t, lampe, glueh) { // schließt ein Gitter; wo es fallen wird, steht vorher ein Geistergitter
+    const b = this.b, c = HUT[this.hutfarbe(q.spieler)], x = q.x, y = q.y, [gx, gy, gw, gh] = q.tor, p = .75 + Math.sin(t * 5) * .25;
+    for (let k = -10; k <= 10; k++) { const h = an ? 1 : Math.round(Math.sqrt(100 - k * k) * .75) + 1; b.fillStyle = k % 3 ? '#8a5546' : '#b9785c'; b.fillRect(x + k, y - h, 1, an ? 1 : 3); }
+    if (an) return;
+    for (const [k, h] of [[-6, 8], [0, 11], [6, 8]]) { b.fillStyle = c.C; b.fillRect(x + k - 1, y - h - 1, 3, 3); b.fillStyle = c.H; b.fillRect(x + k, y - h - 2, 1, 4); b.fillRect(x + k - 1, y - h, 1, 1); }
+    lampe(x, y - 8, 52 * p, c.licht, .95); glueh(x, y - 9, 16 * p, c.licht, .6);
+    const s = this.sim, w = (v, u) => ((u - (v >> 1) + (t * 6 | 0)) % 8 + 8) % 8; b.globalAlpha = .55 + .2 * p; // nur dort, wo jetzt Luft ist
+    for (let v = 0; v < gh; v++) for (let u = 0; u < gw; u++) { const k = w(v, u); if (k < 3 && !s.mat[(gy + v) * W + gx + u]) { b.fillStyle = k === 1 ? c.H : c.C; b.fillRect(gx + u, gy + v, 1, 1); } }
+    b.globalAlpha = 1; lampe(gx + gw / 2, gy + gh / 2, Math.max(gw, gh) * .6, c.licht, .45);
+  }
+
   kapsel(h, sim, i, t, lampe, glueh) { // Samenkapsel an der Decke
     const b = this.b, x = h.x, y = h.y - 12, offen = sim.t >= h.ab - 14, leer = sim.gespawnt[i] >= h.anzahl, a = offen ? 4 : 0;
     b.fillStyle = this.w.moos[0]; let oben = y; while (oben > 0 && !sim.start[oben * W + x]) oben--; for (let k = oben; k < y; k++) b.fillRect(x + Math.round(Math.sin(k * .3) * 1.2), k, 2, 1);
@@ -1891,7 +1755,14 @@ class Maler {
       const y = f.y - 5; let x = f.x + f.d, a; while (x > 0 && x < W && !s.fest(x, y)) x += f.d; a = x; while (x > 0 && x < W && (s.weich(x, y) || s.weich(x + f.d * 4, y))) x += f.d;
       g.moveTo(a, y); g.lineTo(x, y); g.stroke(); g.beginPath(); g.globalAlpha = .4; g.moveTo(f.x, y); g.lineTo(a, y);
     }
-    else if (was === 'puff') g.arc(f.x, f.y - 4, 10, 0, 7);
+    else if (was === 'puff') { // dort, wo die Funzel nach einer Sekunde steht
+      let x = f.x, y = f.y, d = f.d;
+      if (f.z === Z.LAUF || f.z === Z.FERTIG) for (let k = f.z === Z.FERTIG ? 18 - f.c : 0; k < 25; k++) {
+        let h = 0; while (h < 6 && s.fest(x + d, y - 1 - h)) h++; if (h > 5) { d = -d; continue; }
+        x += d; y -= h; let u = 0; while (u < 60 && !s.fest(x, y + u)) u++; if (u < 4) y += u; else { y += Math.min(u, 3 * (24 - k)); break; }
+      }
+      g.moveTo(x + 10, y - 4); g.arc(x, y - 4, 10, 0, 7);
+    }
     g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
   }
 }
@@ -1926,6 +1797,7 @@ const INFO = {
 };
 const GRUND = { leer: 'Davon ist nichts mehr übrig', fremd: 'Diese Funzel gehört deinem Mitspieler', hat: 'Kann das schon', starr: 'Fest verwurzelt', jetzt: 'Geht gerade nicht', hart: 'Hier ist Stein im Weg', nichts: 'Keine Erde direkt vor ihr', weg: 'Schon weg' };
 const NAME = ['Bernstein', 'Eis'];
+const BITTE = { n: ['Neustart', 'neu starten'], u: ['Levelwahl', 'zur Levelwahl'], a: ['Das Level endet', 'das Level abschließen'] };
 
 const TITEL = { // kleine Endlosszene fürs Menü
   name: 'Titel', horden: [{ spieler: 0, x: 264, y: 74, d: 1, anzahl: 9999, alle: 90, ab: 1 }, { spieler: 0, x: 44, y: 104, d: 1, anzahl: 9999, alle: 90, ab: 30 }], noetig: [9999], vorrat: [{ feder: 3 }], ziele: [[388, 134]], wasser: [[312, 172, 34, 68]],
@@ -2064,7 +1936,7 @@ const App = {
       <div class="nummern">${modus(L.modus).map((i, k) => `<button type="button" data-level="${i}" class="${fertig(i) ? 'fertig' : ''}" aria-pressed="${i === p.nr}" aria-label="Level ${k + 1}: ${LEVELS[i].name}${fertig(i) ? ', geschafft' : ''}">${k + 1}</button>`).join('')}</div>`;
     $('#vorname').textContent = L.name; $('#vorkoop').textContent = `Level ${L.nummer}, ${L.schwer}`; $('#vorregel').textContent = MODI[L.modus].regel; $('#vortipp').textContent = L.tipp;
     const g = L.horden.reduce((a, h) => a + h.anzahl, 0);
-    $('#vorziel').innerHTML = L.noetig.length === 1 ? `Bringt <b>${L.noetig[0]} von ${g}</b> Funzeln zum Mutterpilz.` : `Bringt je <b>${L.noetig[0]} von ${L.horden[0].anzahl}</b> Funzeln jeder Farbe zum Mutterpilz.`;
+    $('#vorziel').innerHTML = L.noetig.length === 1 ? `Bringt <b>${L.noetig[0]} von ${g}</b> Funzeln zum Mutterpilz.` : `Bringt ${[0, 1].map(o => `<b>${L.noetig[o]} von ${p.sim.gesamt(o)}</b> ${o ? 'Eisfunzeln' : 'Bernsteinfunzeln'}`).join(' und ')} zum jeweiligen Mutterpilz.`;
     const gruppe = sp => this.faehigVon(sp).map(k => `<li><canvas data-was="${k}" data-farbe="${L.vorrat.length === 1 || !L.eigene ? 2 : sp}"></canvas><p><b>${INFO[k][0]}</b> ×${(L.vorrat[sp] || L.vorrat[0])[k]}<br>${INFO[k][1]}</p></li>`).join('');
     $('#vorfaehig').innerHTML = L.vorrat.length === 1 ? `<section><h3>Für beide</h3><ul>${gruppe(0)}</ul></section>` : [0, 1].map(sp => `<section class="s${sp}"><h3>${NAME[sp]}${netz ? (sp === this.ich ? ' (du)' : ' (Mitspieler)') : ''}</h3><ul>${gruppe(sp)}</ul></section>`).join('');
     $('#vorfaehig').className = 'faehig ' + (L.vorrat.length === 1 ? 'eins' : 'zwei');
@@ -2080,9 +1952,9 @@ const App = {
     const p = this.partie, s = p.sim, L = s.level, ok = s.geschafft(), g = s.gesamt(); this.klang.spiele({ art: ok ? 'sieg' : 'niederlage' });
     if (ok) merken.lege('geschafft' + L.kennung, '1');
     $('#endtitel').textContent = ok ? (s.gerettet[0] + s.gerettet[1] === g ? 'Alle leuchten!' : 'Geschafft!') : 'Zu dunkel geworden';
-    const z = L.noetig.length === 1 ? `${s.gerettet[0]} von ${g} Funzeln sind angekommen, nötig waren ${L.noetig[0]}.` : `Bernstein ${s.gerettet[0]} von ${s.gesamt(0)}, Eis ${s.gerettet[1]} von ${s.gesamt(1)}. Nötig waren je ${L.noetig[0]}.`;
+    const z = L.noetig.length === 1 ? `${s.gerettet[0]} von ${g} Funzeln sind angekommen, nötig waren ${L.noetig[0]}.` : `Bernstein ${s.gerettet[0]} von ${s.gesamt(0)}, Eis ${s.gerettet[1]} von ${s.gesamt(1)}. Nötig waren ${L.noetig[0]} und ${L.noetig[1]}.`;
     $('#endtext').textContent = z + (ok ? '' : ' Spult zurück und ändert den entscheidenden Moment.');
-    $('#zurueckende').hidden = ok; $('#weiter').textContent = p.nr + 1 === LEVELS.length ? 'Zurück zum Anfang' : LEVELS[p.nr + 1].modus === L.modus ? 'Nächstes Level' : 'Nächster Modus'; $('#weiter').className = ok ? 'haupt' : ''; $('#nochmal').className = ''; $('#zurueckende').className = 'haupt';
+    $('#endinfo').hidden = this.modus !== 'netz'; $('#zurueckende').hidden = ok; $('#weiter').textContent = p.nr + 1 === LEVELS.length ? 'Zurück zum Anfang' : LEVELS[p.nr + 1].modus === L.modus ? 'Nächstes Level' : 'Nächster Modus'; $('#weiter').className = ok ? 'haupt' : ''; $('#nochmal').className = ''; $('#zurueckende').className = 'haupt';
   },
 
   auswerten() { // nach jedem Pumpen: Ereignisse abholen
@@ -2091,7 +1963,7 @@ const App = {
     for (const e of s.ereignisse) { if (e.art === 'ziel') e.zahl = s.gerettet[0] + s.gerettet[1]; this.klang.spiele(e); this.maler.ereignis(e); } s.ereignisse.length = 0;
     for (const [sp, was] of p.nachrichten) {
       const wer = this.modus === 'lokal' ? '' : sp === this.ich ? 'Du: ' : NAME[sp] + ': ';
-      if (was === 'pause') { if (wer) this.hinweis(wer + 'Pause'); this.klang.spiele({ art: 'tick' }); } else if (was === 'zurueck') { this.hinweis(wer + 'zurückgespult'); this.klang.spiele({ art: 'zurueck' }); this.maler.teil = []; } else if (was === 'daneben' && (sp === this.ich || this.modus === 'lokal')) this.klang.spiele({ art: 'nein' }); else if (was === 'weiter') this.klang.spiele({ art: 'tick' });
+      if (was === 'pause') { if (wer) this.hinweis(wer + 'Pause'); this.klang.spiele({ art: 'tick' }); } else if (was === 'zurueck') { this.hinweis(wer + 'zurückgespult'); this.klang.spiele({ art: 'zurueck' }); this.maler.teil = []; } else if (was === 'daneben' && (sp === this.ich || this.modus === 'lokal')) this.klang.spiele({ art: 'nein' }); else if (was === 'weiter') this.klang.spiele({ art: 'tick' }); else if (was === 'abgelehnt' && sp !== this.ich) { this.hinweis(NAME[sp] + ' möchte weiterspielen'); this.klang.spiele({ art: 'nein' }); }
     } p.nachrichten.length = 0;
     if (this.ansicht !== 'abriss' && (p.phase !== this.phase || p.nr !== this.phasenNr)) this.nachPhase();
     this.klang.dumpf(p.phase === 'spiel' && p.pause);
@@ -2137,6 +2009,8 @@ const App = {
   },
   marke(sp, x, y, fern) { this.marken = this.marken.filter(m => m.sp !== sp); this.marken.push({ sp, x, y, zeit: performance.now() }); this.klang.spiele({ art: 'marke', x }); if (!fern && this.modus === 'netz') this.leitung.sende({ m: [Math.round(x), Math.round(y)] }); },
   tu(b) { if (this.gleich) this.gleich.befehl(this.modus === 'lokal' ? 0 : this.ich, b); },
+  pausieren() { if (this.partie) this.tu(['p', this.partie.pause ? 0 : 1]); },
+  eilen() { if (this.partie) this.tu(['t', this.partie.tempo > 1 ? 0 : 1]); },
   waehle(sp, was) { if (this.modus === 'netz' && sp !== this.ich) return; this.wahl[sp] = was; if (this.modus === 'lokal' && LEVELS[this.partie.nr].vorrat.length === 2) this.hand = sp; else if (this.modus === 'lokal') this.hand = 0; this.klang.spiele({ art: 'tick' }); this.letzteLeiste = ''; },
   weiterwaehlen(sp, um) { const l = this.faehigVon(sp).filter(k => this.partie.sim.vorratVon(sp)[k] > 0); if (!l.length) return; const h = this.hand; this.wahl[sp] = l[(l.indexOf(this.wahl[sp]) + um + l.length) % l.length]; this.hand = h; this.letzteLeiste = ''; this.klang.spiele({ art: 'tick' }); },
 
@@ -2146,16 +2020,18 @@ const App = {
     if (p.phase === 'vor' && this.ansicht === 'vor') { const k = p.bereit.join(); if (k !== this.bAlt) { this.bAlt = k; this.bereitZeigen(); } }
     const wartet = this.modus === 'netz' && this.gleich.steht && t - this.gleich.steht > 700; $('#warten').hidden = !wartet;
     if (this.ansicht !== 'spiel') return;
-    const kommen = s.gesamt() - s.gespawnt.reduce((a, b) => a + b, 0), hoff = this.hoffnung(s), st = p.stimmen;
-    const kopf = [s.gerettet, s.unterwegs(), kommen, p.pause, p.tempo, hoff, s.geschafft(), JSON.stringify(st), this.rtt | 0, Math.floor(s.t / 25)].join();
+    const kommen = s.gesamt() - s.gespawnt.reduce((a, b) => a + b, 0), hoff = this.hoffnung(s), bi = p.bitte;
+    const kopf = [s.gerettet, s.unterwegs(), kommen, p.pause, p.tempo, hoff, s.geschafft(), bi ? bi[0] + bi[1] + Math.ceil(bi[2] / 25) : '', this.rtt | 0, Math.floor(s.t / 25)].join();
     if (kopf !== this.kopfAlt) {
       this.kopfAlt = kopf; $('#name').textContent = `${L.nummer}. ${L.name}`;
       $('#zahl').innerHTML = L.noetig.length === 1 ? `<span><b>${s.gerettet[0] + s.gerettet[1]}</b> von ${L.noetig[0]} daheim</span>` : `<span class="t0"><b>${s.gerettet[0]}</b> von ${L.noetig[0]}</span><span class="t1"><b>${s.gerettet[1]}</b> von ${L.noetig[1]} daheim</span>`;
       const m = Math.floor(s.t / 25); $('#zusatz').textContent = `${s.unterwegs()} unterwegs · ${kommen} folgen · ${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` + (this.modus === 'netz' && this.rtt ? ` · ${Math.round(this.rtt)} ms${this.wegArt ? ' ' + this.wegArt : ''}` : '');
       $('#pause').textContent = p.pause ? 'Weiter' : 'Pause'; $('#pause').setAttribute('aria-pressed', !!p.pause); $('#tempo').setAttribute('aria-pressed', p.tempo > 1); $('#lineal').setAttribute('aria-pressed', this.lineal);
-      const stand = (id, art, text) => { const v = st[art], b = $(id); const er = v && v[1 - this.ich] && this.modus === 'netz', ich = v && v[this.ich] && this.modus === 'netz'; b.textContent = er ? text + ' (Mitspieler will)' : ich ? text + ' (wartet)' : text; b.classList.toggle('wink', !!er); };
-      stand('#neustart', 'neu', 'Neustart'); stand('#abschliessen', 'ab', 'Level abschließen'); stand('#auswahl', 'auswahl', 'Levelwahl'); $('#abschliessen').hidden = !s.geschafft();
-      const l = $('#lage'); l.hidden = !(hoff || p.pause); l.textContent = p.pause ? 'Pause: In Ruhe planen, Befehle wirken trotzdem.' : 'So reicht es nicht mehr. Spult zurück oder startet neu.';
+      $('#abschliessen').hidden = !s.geschafft();
+      const ich = bi && bi[1] === this.ich, sek = bi && Math.ceil(bi[2] / 25), feld = $('#bitte'); // Bitte an den Mitspieler: zustimmen, ablehnen oder ablaufen lassen
+      if (bi && feld.hidden) this.klang.spiele({ art: 'marke' }); feld.hidden = !bi;
+      if (bi) { $('#bittetext').textContent = ich ? `${BITTE[bi[0]][0]} in ${sek} s, falls dein Mitspieler nicht ablehnt.` : `${NAME[1 - this.ich]} möchte ${BITTE[bi[0]][1]}. Ohne Antwort geht es in ${sek} s los.`; $('#bitteja').hidden = ich; $('#bittenein').textContent = ich ? 'Doch nicht' : 'Nein, weiterspielen'; }
+      const l = $('#lage'); l.hidden = bi || !(hoff || p.pause); l.textContent = p.pause ? 'Pause: In Ruhe planen, Befehle wirken trotzdem.' : 'So reicht es nicht mehr. Spult zurück oder startet neu.';
     }
     const sig = JSON.stringify(s.vorrat) + this.wahl + this.hand + p.nr + this.modus + this.ich; if (sig === this.letzteLeiste) return; this.letzteLeiste = sig;
     const gemeinsam = L.vorrat.length === 1, feld = $('#leiste');
@@ -2199,7 +2075,7 @@ const App = {
     c.addEventListener('wheel', e => { if (this.ansicht !== 'spiel') return; e.preventDefault(); const sp = this.modus === 'netz' ? this.ich : this.hand; if (Math.abs(e.deltaY) > 3 && performance.now() - (this.rad || 0) > 90) { this.rad = performance.now(); this.weiterwaehlen(sp, e.deltaY > 0 ? 1 : -1); } }, { passive: false });
     $('#leiste').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.waehle(+b.dataset.sp, b.dataset.was); });
     $('#levelwahl').addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.tu(['l', +b.dataset.level]); });
-    const klick = { lokalstart: () => this.lokal(), eroeffnen: () => this.eroeffnen(false), beitreten: () => this.beitretenKarte(), hilfe: () => this.zeige('hilfe'), bereit: () => this.tu(['b']), pause: () => this.tu(['p']), tempo: () => this.tu(['t']), spulen: () => this.tu(['z']), zurueckende: () => this.tu(['z']), neustart: () => this.tu(['n']), abschliessen: () => this.tu(['a']), auswahl: () => this.tu(['u']), auswahlende: () => this.tu(['u']), weiter: () => this.tu(['w']), nochmal: () => this.tu(['v']), lineal: () => { this.lineal = !this.lineal; this.kopfAlt = ''; }, abrisshost: () => this.eroeffnen(true), abrissgast: () => this.beitretenKarte(), langhost: () => this.eroeffnenLang(this.wieder), langgast: () => this.beitretenLang(), kopiere0: b => this.kopiere('#kurzcode', b), kopiere1: b => this.kopiere('#einladung', b), kopiere2: b => this.kopiere('#antwort', b) };
+    const klick = { lokalstart: () => this.lokal(), eroeffnen: () => this.eroeffnen(false), beitreten: () => this.beitretenKarte(), hilfe: () => this.zeige('hilfe'), bereit: () => this.tu(['b', this.modus === 'netz' && this.partie.bereit[this.ich] ? 0 : 1]), pause: () => this.pausieren(), tempo: () => this.eilen(), bitteja: () => this.tu(['j']), bittenein: () => this.tu(['x']), spulen: () => this.tu(['z']), zurueckende: () => this.tu(['z']), neustart: () => this.tu(['n']), abschliessen: () => this.tu(['a']), auswahl: () => this.tu(['u']), auswahlende: () => this.tu(['u']), weiter: () => this.tu(['w']), nochmal: () => this.tu(['v']), lineal: () => { this.lineal = !this.lineal; this.kopfAlt = ''; }, abrisshost: () => this.eroeffnen(true), abrissgast: () => this.beitretenKarte(), langhost: () => this.eroeffnenLang(this.wieder), langgast: () => this.beitretenLang(), kopiere0: b => this.kopiere('#kurzcode', b), kopiere1: b => this.kopiere('#einladung', b), kopiere2: b => this.kopiere('#antwort', b) };
     document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (klick[b.id]) klick[b.id](b); if (b.dataset.zu === 'menue') this.menue(); if (b.dataset.klang) this.klangschalter(b.dataset.klang); if (b.dataset.auf === 'klang') $('#klangfeld').hidden = !$('#klangfeld').hidden; if (this.ansicht === 'spiel') b.blur(); });
     for (const art of ['musik', 'ton']) { const r = $(`#${art}laut`); r.addEventListener('input', () => this.klangregler(art, +r.value)); r.addEventListener('change', () => { r.blur(); if (art === 'ton') this.klang.spiele({ art: 'tick' }); }); }
     document.addEventListener('pointerdown', e => { if (!e.target.closest('#klangfeld,[data-auf=klang]')) $('#klangfeld').hidden = true; });
@@ -2212,7 +2088,7 @@ const App = {
       if (this.ansicht !== 'spiel') return; if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
       if (this.modus === 'lokal') { this.tasten.add(k); if (!e.repeat) { if (k === 'e' || k === 'enter') { this.vergeben(1, this.zeiger[1]); e.preventDefault(); } if (k === 'q') this.weiterwaehlen(1, 1); if (k === 'x') this.marke(1, this.zeiger[1].x, this.zeiger[1].y); } }
       if (e.repeat) return;
-      if (k === ' ') this.tu(['p']); else if (k === 'f') this.tu(['t']); else if (k === 'r') this.tu(['z']); else if (k === 'l') { this.lineal = !this.lineal; this.kopfAlt = ''; }
+      if (k === ' ') this.pausieren(); else if (k === 'f') this.eilen(); else if (k === 'r') this.tu(['z']); else if (k === 'l') { this.lineal = !this.lineal; this.kopfAlt = ''; }
       else if (/^[1-8]$/.test(k)) { const sp = this.modus === 'netz' ? this.ich : this.hand, w = this.faehigVon(sp)[+k - 1]; if (w) this.waehle(sp, w); }
     });
     addEventListener('keyup', e => this.tasten.delete(e.key.toLowerCase())); addEventListener('blur', () => this.tasten.clear());
